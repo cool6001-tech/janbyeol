@@ -527,13 +527,15 @@ Deno.serve(async (req) => {
   const wholeSky = Boolean(body.redo) || Boolean(body.anchors) || !body.star_id
   if (wholeSky) {
     if (!isOwner) {
-      // 키가 안 맞을 때, 무엇과 안 맞는지를 알려줍니다 (값이 아니라 지문으로)
-      return json({
-        error: '관리자 키로만 할 수 있습니다',
+      // 키가 안 맞을 때 무엇과 안 맞는지는 **함수 로그에만** 남깁니다
+      // (Supabase → Edge Functions → embed-star → Logs). 예전엔 응답에 키 지문·길이·이름을
+      // 실어 보냈는데, 누구나 볼 수 있는 응답에 키에 관한 정보를 싣지 않는 게 맞습니다.
+      console.error('[잔별] 관리자 키가 아닌 요청', {
         함수가_아는_키: await Promise.all(keys.map(fingerprint)),
         보내신_키: await fingerprint(token),
         어디서_가져왔나: sources,
-      }, 403)
+      })
+      return json({ error: '관리자 키로만 할 수 있습니다' }, 403)
     }
   } else if (!isOwner) {
     const { data: who } = await admin.auth.getUser(token)

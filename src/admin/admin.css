@@ -319,3 +319,116 @@ html:has(body.adminpage) {
 .ad-comet-charts {
   margin-top: 10px;
 }
+
+/* ---------------- 신고로 가려진 글 (30일 보관함) ---------------- */
+.ad-badge {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 120, 104, 0.18);
+  color: #ffb4a8;
+  font-size: 12px;
+  text-align: center;
+  vertical-align: middle;
+}
+.ad-mod-empty {
+  margin: 4px 0 0;
+}
+.ad-mod {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ad-mod-item {
+  padding: 14px 16px;
+  border: 1px solid var(--ad-line);
+  border-radius: 14px;
+  background: var(--ad-surface);
+}
+.ad-mod-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+.ad-mod-type {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 197, 143, 0.14);
+  color: var(--ad-accent);
+  font-size: 11px;
+}
+.ad-mod-type.reply {
+  background: rgba(143, 179, 255, 0.14);
+  color: #b8ccff;
+}
+.ad-mod-left {
+  margin-left: auto;
+  color: var(--ad-ink-2);
+}
+.ad-mod-left.soon {
+  color: #ffb4a8;
+}
+.ad-mod-body {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+.ad-mod-photo {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: none;
+}
+.ad-mod-text {
+  margin: 0;
+  color: var(--ad-ink);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+.ad-mod-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--ad-ink-2);
+}
+.ad-mod-reports b {
+  color: var(--ad-ink);
+}
+.ad-mod-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ad-mod-reasons i {
+  padding: 1px 8px;
+  border: 1px solid var(--ad-line);
+  border-radius: 999px;
+  font-style: normal;
+}
+.ad-mod-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ad-restore {
+  border-color: rgba(140, 220, 170, 0.4) !important;
+  color: #b8f0cc !important;
+}
+.ad-delete {
+  border-color: rgba(255, 120, 104, 0.4) !important;
+  color: #ffb4a8 !important;
+}
+.ad-mod-actions button:disabled {
+  opacity: 0.5;
+}

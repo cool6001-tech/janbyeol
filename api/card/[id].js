@@ -21,6 +21,12 @@ export default async function handler(req, res) {
   // /api/card/s-abc123.jpg → s-abc123
   const id = String(req.query.id || '').replace(/\.jpe?g$/i, '')
 
+  // 별 id 는 영문·숫자·'-'·'_' 만 (DB 에도 같은 규칙이 있습니다 — supabase/moderation.sql).
+  // 이 id 로 저장소 경로를 만들기 때문에 '../' 같은 글자는 들어오기 전에 돌려보냅니다.
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+    return res.redirect(302, `${process.env.PUBLIC_BASE_URL || ''}/og-image.png?v=1`)
+  }
+
   const sb = createClient(
     process.env.VITE_SUPABASE_URL,
     process.env.SUPABASE_SERVICE_KEY,
@@ -33,7 +39,8 @@ export default async function handler(req, res) {
     search: `${id}.jpg`,
     limit: 1,
   })
-  if (cached?.length) {
+  // search 는 '이름에 들어 있으면' 찾아서, s-ab 를 찾다 s-abc.jpg 가 걸릴 수 있습니다 — 정확히 같은 이름만
+  if (cached?.some((f) => f.name === `${id}.jpg`)) {
     const url = sb.storage.from('public-cards').getPublicUrl(cachePath).data.publicUrl
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
     return res.redirect(302, url)

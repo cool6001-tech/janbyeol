@@ -82,19 +82,18 @@ function entryOf(query) {
 }
 
 export default async function handler(req, res) {
-  const { id } = req.query
+  const id = String(req.query.id || '')
   const from = entryOf(req.query)
+  const validId = /^[A-Za-z0-9_-]{1,64}$/.test(id) // 별 id 모양이 아니면 찾아보지도 않습니다
 
   const sb = createClient(
     process.env.VITE_SUPABASE_URL,
     process.env.VITE_SUPABASE_ANON_KEY
   )
 
-  const { data: star } = await sb
-    .from('stars')
-    .select('id, text, warmth, emotion, is_hidden')
-    .eq('id', id)
-    .maybeSingle()
+  const { data: star } = validId
+    ? await sb.from('stars').select('id, text, warmth, emotion, is_hidden').eq('id', id).maybeSingle()
+    : { data: null }
 
   // 없는 별이거나 가려진 별이면 조용히 첫 화면으로 — 무엇이 있었는지 말하지 않습니다
   if (!star || star.is_hidden) {

@@ -203,6 +203,8 @@ export default function AdminReport() {
         <Entries entries={w.entries} />
       </Section>
 
+      <Moderation />
+
       <Comets report={state.comets} />
 
       <section className="ad-section">
@@ -342,6 +344,123 @@ function Comets({ report }) {
             </div>
           </div>
         ))
+      )}
+    </section>
+  )
+}
+
+/**
+ * 신고로 가려진 별·별빛 — 30일 보관함
+ * ---------------------------------------------------------------
+ * 믿을 만한 계정(카카오·구글로 지킨 계정, 또는 만든 지 하루 지난 계정) 5명이 신고하면
+ * 하늘에서 가려지고 여기로 옵니다. 30일이 지나면 서버가 지웁니다 (supabase/moderation.sql).
+ *   복구      — 나쁜 뜻의 신고였다면. 다시 하늘에 뜨고, 그때까지의 신고는 '처리됨'으로 닫힙니다.
+ *   바로 지우기 — 30일을 기다리지 않고.
+ * 신고 이유와 '셈에 들어간 신고인지'를 함께 보여줍니다. 누가 신고했는지는 보여주지 않습니다.
+ */
+const dayDiff = (a, b) => Math.ceil((new Date(a) - new Date(b)) / 86400000)
+const kstDate = (d) =>
+  new Date(d).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric' })
+
+function Moderation() {
+  const [st, setSt] = useState({ status: 'loading' })
+  const [busy, setBusy] = useState(null)
+
+  const load = useCallback(async () => {
+    const { data, error } = await sb.rpc('admin_hidden_items')
+    if (error) setSt({ status: 'missing', error })
+    else setSt({ status: 'ready', items: data?.items || [], rules: data?.rules || {} })
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const act = async (item, action) => {
+    const what = item.type === 'star' ? '별' : '별빛'
+    const ok = window.confirm(
+      action === 'restore'
+        ? `이 ${what}을 다시 하늘에 띄울까요?\n그동안의 신고는 '처리됨'으로 닫힙니다.`
+        : `이 ${what}을 지금 지울까요?\n지우면 되돌릴 수 없어요.`
+    )
+    if (!ok) return
+    setBusy(item.id)
+    const fn = action === 'restore' ? 'admin_restore_item' : 'admin_delete_item'
+    const { error } = await sb.rpc(fn, { p_type: item.type, p_id: String(item.id) })
+    setBusy(null)
+    if (error) window.alert(`처리하지 못했어요: ${error.message}`)
+    load()
+  }
+
+  if (st.status === 'loading') return null
+  if (st.status === 'missing') {
+    return (
+      <Section title="신고로 가려진 글" note="30일 보관함">
+        <Tile label="아직 준비 전" value="—" sub="supabase/moderation.sql 을 SQL Editor 에서 실행하면 여기에 나타납니다" />
+      </Section>
+    )
+  }
+
+  const { items, rules } = st
+  return (
+    <section className="ad-section">
+      <header className="ad-sechead">
+        <h2>신고로 가려진 글 {items.length > 0 && <span className="ad-badge">{items.length}</span>}</h2>
+        <span className="ad-muted">
+          믿을 만한 계정 {rules.reporters_to_hide ?? 5}명이 신고하면 가려지고, {rules.keep_days ?? 30}일 뒤 지워져요
+        </span>
+      </header>
+      {!items.length ? (
+        <p className="ad-muted ad-mod-empty">지금 가려진 글이 없어요.</p>
+      ) : (
+        <ul className="ad-mod">
+          {items.map((it) => {
+            const left = Math.max(0, dayDiff(it.delete_at, Date.now()))
+            const counted = it.reports.filter((r) => r.counted).length
+            const reasons = Object.entries(
+              it.reports.reduce((m, r) => ((m[r.reason] = (m[r.reason] || 0) + 1), m), {})
+            ).sort((a, b) => b[1] - a[1])
+            return (
+              <li key={`${it.type}-${it.id}`} className="ad-mod-item">
+                <div className="ad-mod-head">
+                  <span className={`ad-mod-type ${it.type}`}>{it.type === 'star' ? '별' : '별빛'}</span>
+                  <span className="ad-muted">
+                    {it.author_name} · {kstDate(it.created_at)} 작성 · {kstDate(it.hidden_at)} 가려짐
+                  </span>
+                  <span className={`ad-mod-left${left <= 3 ? ' soon' : ''}`}>{left}일 뒤 지워짐</span>
+                </div>
+                <div className="ad-mod-body">
+                  {it.photo_url && <img className="ad-mod-photo" src={it.photo_url} alt="" loading="lazy" />}
+                  <p className="ad-mod-text">{it.text}</p>
+                </div>
+                <div className="ad-mod-reports">
+                  <span>
+                    신고 <b>{it.reports.length}</b>건 · 셈에 든 신고 <b>{counted}</b>건
+                    {it.reports.length > counted && (
+                      <span className="ad-muted"> (나머지는 방금 만든 익명 계정)</span>
+                    )}
+                  </span>
+                  <span className="ad-mod-reasons">
+                    {reasons.map(([why, n]) => (
+                      <i key={why}>
+                        {why}
+                        {n > 1 && ` ×${n}`}
+                      </i>
+                    ))}
+                  </span>
+                </div>
+                <div className="ad-mod-actions">
+                  <button className="ad-btn ad-restore" disabled={busy === it.id} onClick={() => act(it, 'restore')}>
+                    복구
+                  </button>
+                  <button className="ad-btn ad-delete" disabled={busy === it.id} onClick={() => act(it, 'delete')}>
+                    바로 지우기
+                  </button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )
