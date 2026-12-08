@@ -2014,6 +2014,32 @@ ul {
   background: var(--line);
 }
 
+/* 화면 언어 — 메뉴 맨 아래 세 갈래 */
+.helplang {
+  display: flex;
+  gap: 4px;
+  padding: 8px 8px 6px;
+}
+.helplang button {
+  flex: 1;
+  padding: 7px 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: var(--mist);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.helplang button:hover {
+  background: rgba(143, 179, 255, 0.07);
+  color: #e7ecfa;
+}
+.helplang button.on {
+  border-color: rgba(143, 179, 255, 0.3);
+  color: #e7ecfa;
+}
+
 /* 메일 주소 카드 (메뉴 안 · 시트 안 공용) */
 .contactmail {
   padding: 8px 12px 12px;

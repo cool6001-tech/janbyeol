@@ -23,6 +23,7 @@
 
 import { sb, PHOTO_BUCKET } from './supabase.js'
 import { emotionOf } from './emotionColor.js'
+import { t } from '../i18n/index.js'
 
 /* 한 번에 불러오는 별의 수. 은하가 커지면 이 숫자가 성능의 손잡이입니다. */
 const SKY_LIMIT = 500
@@ -147,7 +148,7 @@ async function resolveUser() {
       }
     } else if (authErr.code || authErr.desc) {
       console.error('[잔별] 소셜 연결이 끝나지 않았습니다.', authErr)
-      authNotice = '연결을 마치지 못했어요. 잠시 뒤에 다시 해주세요.'
+      authNotice = t('auth.linkFail')
     }
   } else if (data.session && !data.session.user.is_anonymous) {
     // 연결이 정상적으로 끝났으면 기다리던 표시는 지웁니다
@@ -176,11 +177,11 @@ async function resolveUser() {
       if (error) throw error
       authNotice =
         res?.moved > 0
-          ? `다시 만났어요. 이 기기에서 띄운 별 ${res.moved}개도 내 성단에 함께 담았어요.`
-          : '다시 만났어요. 다른 기기에서 지킨 성단을 그대로 불러왔어요.'
+          ? t('auth.mergedN', { n: res.moved })
+          : t('auth.merged0')
     } catch (err) {
       console.error('[잔별] 이 기기의 별을 옮기지 못했습니다.', err)
-      authNotice = '다른 기기에서 지킨 성단을 불러왔어요.'
+      authNotice = t('auth.mergeFail')
     }
   }
 
@@ -220,7 +221,7 @@ function toStar(row, myWarmed, repliesByStar) {
   return {
     id: row.id,
     authorId: row.author_id,
-    authorName: row.author_name || '어떤 사람',
+    authorName: row.author_name || t('who.someone'),
     text: row.text,
     tags: row.tags || [],
     photo: row.photo_url || null,
@@ -248,7 +249,7 @@ function toStar(row, myWarmed, repliesByStar) {
 
 /** 남에게 보일 이름 — 기본값 '나'는 내 화면에서만 맞는 말이라 '어떤 사람'으로 */
 function nameOf(name) {
-  return name && name !== '나' ? name : '어떤 사람'
+  return name && name !== '나' ? name : t('who.someone')
 }
 
 export const storage = {
@@ -284,7 +285,7 @@ export const storage = {
       list.push({
         id: r.id,
         // 이름을 아직 정하지 않은 사람('나')은 남에게 '어떤 사람'으로 보입니다
-        who: r.author_id === cachedUser.id ? '나' : nameOf(r.profiles?.name),
+        who: r.author_id === cachedUser.id ? t('who.me') : nameOf(r.profiles?.name),
         text: r.text,
         createdAt: r.created_at,
       })
@@ -366,7 +367,7 @@ export const storage = {
       .select()
       .single()
     if (error) throw error
-    return { id: data.id, who: '나', text: data.text, createdAt: data.created_at }
+    return { id: data.id, who: t('who.me'), text: data.text, createdAt: data.created_at }
   },
 
   /**

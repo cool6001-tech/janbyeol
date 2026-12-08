@@ -16,7 +16,9 @@
     "app:android": "npm run app:build && cap open android",
     "app:ios": "npm run app:build && cap open ios",
     "app:patch": "node scripts/cap-patch.mjs",
-    "app:assets": "capacitor-assets generate --assetPath resources --android --ios"
+    "app:assets": "capacitor-assets generate --assetPath resources --android --ios",
+    "ios:cert-key": "node scripts/make-ios-cert-key.mjs",
+    "i18n:check": "node scripts/i18n-check.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

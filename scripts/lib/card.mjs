@@ -10,6 +10,33 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 // 브라우저 카드와 같은 초대·같은 QR (src/lib/join-qr.js)
 import { JOIN_LABEL, drawQr } from '../../src/lib/join-qr.js'
+// 화면과 같은 사전 — 카드 속 짧은 글자(감정 · 온기 · 초대)를 공유한 사람의 말로
+import en from '../../src/i18n/en.js'
+import ja from '../../src/i18n/ja.js'
+
+const DICTS = { en, ja }
+const LANGS = ['ko', 'en', 'ja']
+export const cardLang = (l) => (LANGS.includes(l) ? l : 'ko')
+
+/** 카드에 들어가는 짧은 글자들 — 한국어는 예전 그대로 */
+function labels(lang) {
+  if (lang === 'ko') return { brand: '잔별', join: JOIN_LABEL, warmth: (n) => `온기 ${n}`, emotion: (e) => e }
+  const d = DICTS[lang]
+  return {
+    brand: d.brand,
+    join: d['cardimg.join'],
+    warmth: (n) => `${d['card.warmth']} ${n}`,
+    emotion: (e) => d[`emotion.${e}`] || e,
+  }
+}
+
+/*
+ * 글꼴 — 한 이름에 한국어 글꼴을 먼저, 일본어 글꼴을 뒤에 둡니다.
+ * 한국어 서브셋에는 가나·한자가 없어서, 일본어로 쓴 별은 뒤의 글꼴로 그려집니다.
+ * (예전엔 일본어 별의 미리보기가 □□□ 로 나왔어요)
+ */
+const SERIF = 'Gowun, GowunJP, serif'
+const SANS = 'NotoKR, NotoJP, sans-serif'
 
 /* 마음의 색 — src/lib/emotionColor.js 와 같은 값 */
 const EMOTION_COLORS = {
@@ -52,6 +79,9 @@ export function registerFonts() {
       '/usr/share/fonts/opentype/noto/NotoSansCJK-Light.ttc',
       '/System/Library/Fonts/AppleSDGothicNeo.ttc',
     ],
+    // 일본어로 쓴 별을 위한 뒷받침 (가나 + 자주 쓰는 한자 6,356자 — subset-fonts.py)
+    GowunJP: [...at('JanbyeolSerif-JP.otf'), '/System/Library/Fonts/ヒラギノ明朝 ProN.ttc'],
+    NotoJP: [...at('JanbyeolSans-JP.otf'), '/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc'],
   }
 
   for (const [alias, paths] of Object.entries(candidates)) {
@@ -94,7 +124,36 @@ export function wrapKorean(ctx, text, maxWidth) {
   return lines
 }
 
-export function drawCard(star) {
+/**
+ * 띄어 쓰는 말(영어 등)은 낱말 단위로 끊습니다 — 글자 단위로 끊으면 'unusu / ally' 처럼 갈라져요.
+ * 한글이 들어 있으면 예전과 똑같이 글자 단위로(wrapKorean), 띄어쓰기 없는 일본어도 글자 단위로 끊깁니다.
+ */
+export function wrapText(ctx, text, maxWidth) {
+  if (/[가-힣]/.test(text) || !/[A-Za-z]/.test(text)) return wrapKorean(ctx, text, maxWidth)
+  const lines = []
+  for (const para of text.split('\n')) {
+    let line = ''
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const pieces = ctx.measureText(word).width > maxWidth ? wrapKorean(ctx, word, maxWidth) : [word]
+      for (const piece of pieces) {
+        const next = line ? `${line} ${piece}` : piece
+        if (ctx.measureText(next).width > maxWidth && line) {
+          lines.push(line)
+          line = piece
+        } else line = next
+      }
+    }
+    lines.push(line)
+  }
+  return lines
+}
+
+/**
+ * @param star  { id, text, warmth, emotion }
+ * @param lang  'ko' | 'en' | 'ja' — 카드 속 짧은 글자의 말. 별의 글은 쓴 그대로 둡니다.
+ */
+export function drawCard(star, lang = 'ko') {
+  const L = labels(cardLang(lang))
   const W = 1080
   const H = 1350
   const canvas = createCanvas(W, H)
@@ -142,10 +201,10 @@ export function drawCard(star) {
   // 본문
   const body = (star.text || '').trim()
   const size = body.length > 160 ? 40 : body.length > 90 ? 48 : 56
-  ctx.font = `${size}px Gowun, serif`
+  ctx.font = `${size}px ${SERIF}`
   ctx.fillStyle = '#efe7ff'
   ctx.textAlign = 'center'
-  const lines = wrapKorean(ctx, body, W - 200)
+  const lines = wrapText(ctx, body, W - 200)
   const lh = size * 1.78
   let y = H / 2 - (lines.length - 1) * lh * 0.5
   for (const line of lines) {
@@ -154,14 +213,14 @@ export function drawCard(star) {
   }
 
   // 위: 마음 한 글자
-  ctx.font = '30px NotoKR, sans-serif'
+  ctx.font = `30px ${SANS}`
   ctx.fillStyle = `rgba(${er},${eg},${eb},0.9)`
-  ctx.fillText(star.emotion ?? '일상', W / 2, H * 0.245)
+  ctx.fillText(L.emotion(star.emotion ?? '일상'), W / 2, H * 0.245)
 
   // 아래: 온기 + 서명
-  ctx.font = '32px NotoKR, sans-serif'
+  ctx.font = `32px ${SANS}`
   ctx.fillStyle = 'rgba(255,176,103,0.92)'
-  ctx.fillText(`온기 ${star.warmth}`, W / 2, H * 0.80)
+  ctx.fillText(L.warmth(star.warmth), W / 2, H * 0.80)
 
   /* 들어오는 길 — 피드의 그림은 눌러지지 않습니다.
      서명('잔별 · janbyeol')만 적어두면 그게 초대인 줄 모르고 지나가요.
@@ -171,24 +230,24 @@ export function drawCard(star) {
   const TOP = H - 220
 
   ctx.textAlign = 'left'
-  ctx.font = '700 30px NotoKR, sans-serif'
-  const wMark = ctx.measureText('잔별').width
-  ctx.font = '32px NotoKR, sans-serif'
-  const wLabel = ctx.measureText(JOIN_LABEL).width
-  ctx.font = '24px NotoKR, sans-serif'
+  ctx.font = `700 30px ${SANS}`
+  const wMark = ctx.measureText(L.brand).width
+  ctx.font = `32px ${SANS}`
+  const wLabel = ctx.measureText(L.join).width
+  ctx.font = `24px ${SANS}`
   const wSite = ctx.measureText('janbyeol.com').width
 
   const left = W / 2 - (QR_SIZE + GAP + Math.max(wMark, wLabel, wSite)) / 2
   drawQr(ctx, left, TOP, QR_SIZE, 14)
 
   const tx = left + QR_SIZE + GAP
-  ctx.font = '700 30px NotoKR, sans-serif'
+  ctx.font = `700 30px ${SANS}`
   ctx.fillStyle = 'rgba(232,234,246,0.95)'
-  ctx.fillText('잔별', tx, TOP + 44)
-  ctx.font = '32px NotoKR, sans-serif'
+  ctx.fillText(L.brand, tx, TOP + 44)
+  ctx.font = `32px ${SANS}`
   ctx.fillStyle = 'rgba(255,176,103,0.95)'
-  ctx.fillText(JOIN_LABEL, tx, TOP + 94)
-  ctx.font = '24px NotoKR, sans-serif'
+  ctx.fillText(L.join, tx, TOP + 94)
+  ctx.font = `24px ${SANS}`
   ctx.fillStyle = 'rgba(176,184,208,0.9)'
   ctx.fillText('janbyeol.com', tx, TOP + 132)
   ctx.textAlign = 'center'
@@ -201,14 +260,16 @@ export function drawCard(star) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const fs = await import('node:fs/promises')
   registerFonts()
-  const buf = await drawCard({
-    id: 's-sample-0001',
-    text: '오늘 퇴근길에 올려다본 하늘이 유난히 맑았다. 별거 아닌 하루였는데, 그 하늘 하나로 괜찮아졌다.',
-    tags: ['일상', '평온'],
-    emotion: '평온',
-    warmth: 42,
-  })
   await fs.mkdir('out', { recursive: true })
-  await fs.writeFile('out/card.jpg', buf)
-  console.log('out/card.jpg')
+  // node scripts/lib/card.mjs        → 한국어 카드
+  // node scripts/lib/card.mjs ja     → 일본어 별 + 일본어 글자 (글꼴 확인용)
+  const lang = cardLang(process.argv[2])
+  const samples = {
+    ko: '오늘 퇴근길에 올려다본 하늘이 유난히 맑았다. 별거 아닌 하루였는데, 그 하늘 하나로 괜찮아졌다.',
+    en: 'The sky on my way home was unusually clear. Nothing special happened today, but that sky made it okay.',
+    ja: '帰り道に見上げた空がやけに澄んでいた。なんでもない一日だったけれど、その空ひとつで大丈夫になった。',
+  }
+  const buf = await drawCard({ id: 's-sample-0001', text: samples[lang], emotion: '평온', warmth: 42 }, lang)
+  await fs.writeFile(`out/card-${lang}.jpg`, buf)
+  console.log(`out/card-${lang}.jpg`)
 }

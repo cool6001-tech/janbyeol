@@ -13,7 +13,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
-import { drawCard, registerFonts } from '../../scripts/lib/card.mjs'
+import { drawCard, registerFonts, cardLang } from '../../scripts/lib/card.mjs'
 
 let fontsReady = false
 
@@ -32,15 +32,19 @@ export default async function handler(req, res) {
     process.env.SUPABASE_SERVICE_KEY,
     { auth: { persistSession: false } }
   )
-  const cachePath = `share/${id}.jpg`
+  // ?l=en · ?l=ja — 공유한 사람의 화면 언어. 카드 속 짧은 글자(감정·온기·초대)를 그 말로 그립니다.
+  // 한국어는 예전 주소·예전 보관 이름 그대로입니다.
+  const lang = cardLang(String(req.query.l || ''))
+  const fileName = lang === 'ko' ? `${id}.jpg` : `${id}-${lang}.jpg`
+  const cachePath = `share/${fileName}`
 
   // 이미 만들어 둔 그림이 있으면 그리로 보냅니다
   const { data: cached } = await sb.storage.from('public-cards').list('share', {
-    search: `${id}.jpg`,
+    search: fileName,
     limit: 1,
   })
   // search 는 '이름에 들어 있으면' 찾아서, s-ab 를 찾다 s-abc.jpg 가 걸릴 수 있습니다 — 정확히 같은 이름만
-  if (cached?.some((f) => f.name === `${id}.jpg`)) {
+  if (cached?.some((f) => f.name === fileName)) {
     const url = sb.storage.from('public-cards').getPublicUrl(cachePath).data.publicUrl
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
     return res.redirect(302, url)
@@ -62,7 +66,7 @@ export default async function handler(req, res) {
     fontsReady = true
   }
 
-  const jpeg = await drawCard(star)
+  const jpeg = await drawCard(star, lang)
 
   // 다음 사람을 위해 저장해 둡니다 (실패해도 이번 응답은 그대로 나갑니다)
   try {

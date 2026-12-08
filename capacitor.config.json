@@ -1,0 +1,26 @@
+{
+  "appId": "com.janbyeol.app",
+  "appName": "잔별",
+  "webDir": "dist",
+  "backgroundColor": "#04050a",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#04050a"
+  },
+  "android": {
+    "backgroundColor": "#04050a"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": true,
+      "backgroundColor": "#04050a",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

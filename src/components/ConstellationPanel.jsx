@@ -3,6 +3,7 @@ import { relativeWhen, yearsAgo } from '../lib/time.js'
 import { subjectParticle } from '../lib/korean.js'
 import Account, { AccountFooter } from './Account.jsx'
 import { isFeatureOnce } from '../lib/policy.js'
+import { t, tx, lang, tagLabel } from '../i18n/index.js'
 
 /**
  * 나의 성단 — 저장된 기록이 회고가 되는 화면
@@ -49,7 +50,7 @@ export default function ConstellationPanel({
   return (
     <aside
       className={`panel${sheet ? ' sheet' : ''}${open ? ' open' : ''}`}
-      aria-label="내가 띄운 별"
+      aria-label={t('panel.aria')}
     >
       {/* 좁은 화면에서는 손잡이만 남기고 접힙니다 — 평소엔 하늘이 화면 전체 */}
       {/* 접혀 있을 땐 손잡이뿐 아니라 제목 줄 어디를 눌러도 펼쳐집니다.
@@ -77,21 +78,21 @@ export default function ConstellationPanel({
               }
             }}
             aria-expanded={open}
-            aria-label={open ? '회고 접기' : '회고 펼치기'}
+            aria-label={open ? t('panel.fold') : t('panel.unfold')}
           >
             <span className="grip" />
           </button>
         )}
         <div className="paneltitle">
-          <h2>내가 띄운 별</h2>
+          <h2>{t('panel.title')}</h2>
           <p>
             {sheet && !open
-              ? `별 ${count} · 온기 ${warmth} — 눌러서 내 별 보기`
-              : '지금 하늘에는 내가 띄운 별만 밝혀져 있어요'}
+              ? t('panel.peek', { stars: count, warmth })
+              : t('panel.lit')}
           </p>
         </div>
         {onClose && open && (
-          <button className="close static" onClick={onClose} aria-label="목록 접기" title="목록 접기">
+          <button className="close static" onClick={onClose} aria-label={t('panel.closeList')} title={t('panel.closeList')}>
             ×
           </button>
         )}
@@ -100,24 +101,24 @@ export default function ConstellationPanel({
       <div className="panelbody">
         {count === 0 ? (
           <p className="empty">
-            아직 띄운 별이 없어요.
+            {t('panel.empty1')}
             <br />
-            아래 입력창에 나의 이야기를 남겨보세요. 한 줄만이라도 충분해요.
+            {t('panel.empty2')}
           </p>
         ) : (
           <>
             <div className="figures">
               <div className="figure">
                 <b>{count}</b>
-                <span>띄운 별</span>
+                <span>{t('panel.figStars')}</span>
               </div>
               <div className="figure warm">
                 <b>{warmth}</b>
-                <span>받은 온기</span>
+                <span>{t('panel.figWarmth')}</span>
               </div>
               <div className="figure">
                 <b>{starlight}</b>
-                <span>이어진 별빛</span>
+                <span>{t('panel.figLight')}</span>
               </div>
             </div>
 
@@ -125,7 +126,7 @@ export default function ConstellationPanel({
             {/* 이 패널의 주인공 — 내가 띄운 잔별. 한 장 한 장 카드로, 내 별의 색(호박빛)으로 */}
             <section className="block mystars">
               <h3>
-                전체 목록 <b className="mylist-count">{count}</b>
+                {t('panel.all')} <b className="mylist-count">{count}</b>
               </h3>
               <ul className="mylist">
                 {data.mine.map((s) => (
@@ -141,20 +142,20 @@ export default function ConstellationPanel({
             </section>
             {brightest && (
               <button className="brightest" onClick={() => onSelectStar(brightest.id)}>
-                <span className="eyebrow">가장 밝은 별</span>
+                <span className="eyebrow">{t('panel.brightest')}</span>
                 <p>{brightest.text}</p>
                 <em>
-                  별거 아니라 생각한 이 한 줄이, {brightest.warmth}명의 밤을 비췄어요.
+                  {t('card.glow', { n: t('card.glowPeople', { n: brightest.warmth }) })}
                 </em>
               </button>
             )}
 
             {anniversaries.length > 0 && (
               <section className="block">
-                <h3>작년 오늘의 별</h3>
+                <h3>{t('panel.lastYear')}</h3>
                 {anniversaries.map((s) => (
                   <button className="memory" key={s.id} onClick={() => onSelectStar(s.id)}>
-                    <span className="eyebrow">{yearsAgo(s.createdAt)}년 전 오늘</span>
+                    <span className="eyebrow">{t('panel.yearsAgo', { n: yearsAgo(s.createdAt) })}</span>
                     <p>{s.text}</p>
                   </button>
                 ))}
@@ -162,21 +163,23 @@ export default function ConstellationPanel({
             )}
 
             <section className="block">
-              <h3>감정의 궤적</h3>
+              <h3>{t('panel.trail')}</h3>
               {topTag && (
                 <p className="lede">
-                  당신의 하늘엔 <b>‘{topTag.tag}’</b>
-                  {subjectParticle(topTag.tag)} 가장 많았어요.
+                  {tx('panel.topTag', {
+                    tag: <b>‘{tagLabel(topTag.tag)}’</b>,
+                    p: lang === 'ko' ? subjectParticle(topTag.tag) : '',
+                  })}
                 </p>
               )}
               <ul className="bars">
-                {tagRanking.slice(0, 6).map((t) => (
-                  <li key={t.tag} title={`${t.tag} — 잔별 ${t.count}개`}>
-                    <span className="barlabel">{t.tag}</span>
+                {tagRanking.slice(0, 6).map((row) => (
+                  <li key={row.tag} title={t('panel.barTitle', { tag: tagLabel(row.tag), n: row.count })}>
+                    <span className="barlabel">{tagLabel(row.tag)}</span>
                     <span className="bartrack">
-                      <span className="barfill" style={{ width: `${(t.count / maxTag) * 100}%` }} />
+                      <span className="barfill" style={{ width: `${(row.count / maxTag) * 100}%` }} />
                     </span>
-                    <span className="barvalue">{t.count}</span>
+                    <span className="barvalue">{row.count}</span>
                   </li>
                 ))}
               </ul>
@@ -188,7 +191,7 @@ export default function ConstellationPanel({
         {/* 공식 계정 소개 — 처음 띄울 때 한 번 고른 것을 여기서 언제든 바꿉니다 (약관 제9조) */}
         {onFeaturePref && featurePref !== undefined && isFeatureOnce() && (
           <section className="block featurepref">
-            <h3>공식 계정 소개</h3>
+            <h3>{t('panel.feature')}</h3>
             <label className="featuretoggle">
               <input
                 type="checkbox"
@@ -199,18 +202,18 @@ export default function ConstellationPanel({
                     await onFeaturePref(on)
                     onNotice?.(
                       on
-                        ? '앞으로 띄우는 별은 공식 계정에 소개될 수 있어요'
-                        : '소개 허락을 거뒀어요. 지금까지 허락한 별도 모두 거뒀어요.'
+                        ? t('panel.featureOn')
+                        : t('panel.featureOff')
                     )
                   } catch {
-                    onNotice?.('지금은 바꾸지 못했어요. 잠시 뒤에 다시 해주세요.')
+                    onNotice?.(t('panel.featureFail'))
                   }
                 }}
               />
-              <span>앞으로 띄우는 별을 잔별 공식 계정에 소개해도 좋아요</span>
+              <span>{t('panel.featureLabel')}</span>
             </label>
             <p className="featurepref-note">
-              이름 없이 글과 온기 수만 실립니다. 끄면 지금까지 허락한 별도 모두 거둬요.
+              {t('panel.featureNote')}
             </p>
           </section>
         )}
@@ -220,14 +223,14 @@ export default function ConstellationPanel({
         {roadCount > 0 && (
           <footer className="panelfoot">
             <p>
-              별길에 별 <b>{roadCount}</b>개. 읽은 순서대로 이어진 길이에요 — 나에게만 보입니다.
+              {t('panel.road', { n: roadCount })}
             </p>
             <button
               onClick={() => {
-                if (window.confirm('별길을 지울까요? 띄운 별은 그대로 남습니다.')) onClearRoad?.()
+                if (window.confirm(t('panel.roadConfirm'))) onClearRoad?.()
               }}
             >
-              별길 지우기
+              {t('panel.roadClear')}
             </button>
           </footer>
         )}
@@ -240,8 +243,8 @@ export default function ConstellationPanel({
         {/* 맨 아래 — 내 기록을 다 돌아본 뒤에야 닿는 자리. 조용히, 그러나 편지처럼. */}
         {onContact && (
           <button className="contactinvite" type="button" onClick={onContact}>
-            <span className="contactinvite-text">잔별을 만든 사람에게 전하고 싶은 이야기가 있나요?</span>
-            <span className="contactinvite-go">메일 주소 보기</span>
+            <span className="contactinvite-text">{t('panel.contact')}</span>
+            <span className="contactinvite-go">{t('panel.contactGo')}</span>
           </button>
         )}
 

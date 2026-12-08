@@ -22,6 +22,7 @@ import { distance, distanceToFit, cosmosDistance, FOCAL } from './lib/geometry.j
 import { GALAXY_RADIUS } from './lib/galaxy.js'
 import { onboarding, takeAuthNotice, storage } from './lib/storage.js'
 import { startVisitClock, countEntry } from './lib/visit.js'
+import { t, tx, lang } from './i18n/index.js'
 
 /**
  * 하늘을 보는 두 가지 시점
@@ -120,6 +121,8 @@ function shouldTour() {
  * 처음 온 사람(안내를 아직 안 본 사람)에게만. `?intro`를 붙이면 언제든 다시 볼 수 있어요.
  */
 function shouldIntro() {
+  // 소개 영상은 자막이 한국어로 들어 있어서, 한국어 화면에서만 보여줍니다
+  if (lang !== 'ko') return false
   try {
     if (new URLSearchParams(window.location.search).has('intro')) return true
   } catch {
@@ -606,7 +609,7 @@ export default function App() {
     let outer = ANCHOR_CLEAR
     for (const kid of kin.ids) outer = Math.max(outer, orbitRadiusFor(graph.scoreOf(star.id, kid) || 6))
     setFocus({ pos: star.pos, dist: fitDistance(outer * 1.15, true), pitch: 0.82, hold: 14000, key: Date.now() })
-    say(`별 ${kin.ids.length}개가 모였어요`)
+    say(t('app.kinGathered', { n: kin.ids.length }))
   }, [stars, kindred, kinTrail, kinFor, graph, fitDistance, say, refineKin])
 
   const closeContact = useCallback(() => setContactOpen(false), [])
@@ -647,7 +650,7 @@ export default function App() {
 
   /* 하늘에 닿지 못했을 때 — 별이 없는 것과 못 불러온 것은 다릅니다 */
   useEffect(() => {
-    if (trouble) say('지금은 하늘에 닿지 못했어요. 잠시 뒤에 다시 열어주세요.')
+    if (trouble) say(t('app.skyFail'))
   }, [trouble, say])
 
   /* ---------- 누군가 보내준 잔별을 열고 들어왔을 때 ----------
@@ -665,7 +668,7 @@ export default function App() {
       setTourOpen(false) // 보러 온 별이 있는데 안내부터 띄우지 않습니다
       handleSelect(id)
     } else {
-      say('그 별은 이미 하늘에서 내려갔어요')
+      say(t('app.starGone'))
     }
     window.history.replaceState(null, '', window.location.pathname)
   }, [ready, stars, handleSelect, say])
@@ -702,7 +705,7 @@ export default function App() {
     setCardOpen(false)
     const mine = constellation.mine
     if (mine.length === 0) {
-      say('아직 띄운 별이 없어요. 한 줄만이라도 띄워보세요.')
+      say(t('app.noMine'))
       return
     }
     const sum = mine.reduce(
@@ -724,7 +727,7 @@ export default function App() {
       hold: 9000,
       key: Date.now(),
     })
-    say('내가 띄운 별만 밝혀 두었어요 — 별 하나를 눌러보세요')
+    say(t('app.mineLit'))
   }, [constellation, say, fitDistance, wholeGalaxy])
 
   /** 전체 은하로 — 모두의 잔별이 다시 떠오르고 카메라가 제자리로 */
@@ -760,7 +763,7 @@ export default function App() {
         if (firstChoice !== undefined) setFeaturePref(firstChoice).catch(() => {})
       } catch (err) {
         // 서버가 막은 이유(도배 제한 등)가 있으면 그대로 보여줍니다
-        const msg = err?.message && /[가-힣]/.test(err.message) ? err.message : '지금은 띄우지 못했어요. 잠시 뒤에 다시 해주세요.'
+        const msg = err?.message && /[가-힣]/.test(err.message) && lang === 'ko' ? err.message : t('app.sendFail')
         say(msg, 3600)
         throw err // 입력창이 글을 지우지 않도록
       }
@@ -776,7 +779,7 @@ export default function App() {
       refineKin(star.id, KIN_COUNT, [], true)
       // 내 별이 화면 가운데, 닮은 별들이 그 곁 궤도로 — 카드가 열린 뒤에도 보이게 맞춥니다
       setFocus({ pos: star.pos, dist: fitDistance(ORBIT_FAR * 1.15, true), pitch: 0.82, hold: 14000, key: Date.now() })
-      say('별이 떠올랐어요. 별들이 나에게 모여요.')
+      say(t('app.launched'))
       setTimeout(() => {
         setSelectedId(star.id)
         setCardOpen(true)
@@ -792,7 +795,7 @@ export default function App() {
       toggleWarm(id)
       if (!already) {
         setRipple({ id, key: Date.now() })
-        say('별빛이 조금 더 따뜻해졌어요')
+        say(t('app.warmed'))
       }
     },
     [stars, me.id, toggleWarm, say]
@@ -802,7 +805,7 @@ export default function App() {
     (id, text) => {
       addReply(id, text)
       setRipple({ id, key: Date.now() })
-      say('별빛을 이어 보냈어요')
+      say(t('app.replied'))
     },
     [addReply, say]
   )
@@ -832,9 +835,9 @@ export default function App() {
       closeCard()
       try {
         await removeStar(id)
-        say('그 별을 거뒀어요.')
+        say(t('app.removed'))
       } catch {
-        say('지금은 하늘에 닿지 못했어요. 잠시 뒤에 다시 해주세요.')
+        say(t('app.actionFail'))
       }
     },
     [removeStar, closeCard, say]
@@ -1018,10 +1021,14 @@ export default function App() {
           onToggleMine={toggleMine}
           onCosmos={backToCosmos}
           onHelp={openTour}
-          onIntro={() => {
-            setWelcomeGone(true)
-            setIntroOpen(true)
-          }}
+          onIntro={
+            lang === 'ko'
+              ? () => {
+                  setWelcomeGone(true)
+                  setIntroOpen(true)
+                }
+              : undefined
+          }
           onMenuOpen={() => setWelcomeGone(true)} // 메뉴와 첫 문구가 겹치지 않게
         />
 
@@ -1040,18 +1047,18 @@ export default function App() {
                 <path d="M12 2.5c.6 4.6 2.3 7.3 9.5 9.5-7.2 2.2-8.9 4.9-9.5 9.5-.6-4.6-2.3-7.3-9.5-9.5 7.2-2.2 8.9-4.9 9.5-9.5z" />
               </svg>
             </span>
-            오늘 가장 빛나는 별
+            {t('app.shine')}
           </button>
         )}
 
         {!welcomeGone && ready && !tourOpen && !introOpen && <Welcome gone={welcomeGone} layout={welcomeLayout} />}
 
         <div className="bottom">
-          {ready && !tourOpen && !introOpen && !showCard && !mineMode && <TermsNotice />}
+          {ready && lang === 'ko' && !tourOpen && !introOpen && !showCard && !mineMode && <TermsNotice />}
           <p className="creed">
-            별거 아닌 줄 알았던 당신의 오늘이,
+            {t('app.creed1')}
             <br />
-            이곳에선 누군가의 밤을 비추는 별이 됩니다.
+            {t('app.creed2')}
           </p>
           <Composer
             onSubmit={handleCreate}
@@ -1114,7 +1121,7 @@ export default function App() {
           onClearRoad={() => {
             clearRead()
             setReReading(null)
-            say('별길을 지웠어요. 다시 처음부터 걸어도 돼요.')
+            say(t('app.roadCleared'))
           }}
         />
       )}

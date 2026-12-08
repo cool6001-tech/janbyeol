@@ -1,3 +1,7 @@
+import { t, lang } from '../i18n/index.js'
+
+const LOCALE = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP' }[lang]
+
 /**
  * 시간
  * ---------------------------------------------------------------
@@ -39,18 +43,17 @@ export function yearsAgo(iso, now = Date.now()) {
 export function relativeWhen(iso, now = Date.now()) {
   const ms = now - new Date(iso).getTime()
   const min = ms / 60000
-  if (min < 1) return '방금'
-  if (min < 60) return `${Math.floor(min)}분 전`
+  if (min < 1) return t('time.now')
+  if (min < 60) return t('time.min', { n: Math.floor(min) })
   const hr = min / 60
-  if (hr < 24) return `${Math.floor(hr)}시간 전`
+  if (hr < 24) return t('time.hour', { n: Math.floor(hr) })
   const d = hr / 24
-  if (d < 7) return `${Math.floor(d)}일 전`
-  if (d < 30) return `${Math.floor(d / 7)}주 전`
+  if (d < 7) return t('time.day', { n: Math.floor(d) })
+  if (d < 30) return t('time.week', { n: Math.floor(d / 7) })
   const date = new Date(iso)
   const sameYear = date.getFullYear() === new Date(now).getFullYear()
-  return sameYear
-    ? `${date.getMonth() + 1}월 ${date.getDate()}일`
-    : `${date.getFullYear()}년 ${date.getMonth() + 1}월`
+  // 날짜는 각 나라의 표기대로 (5월 3일 · May 3 · 5月3日)
+  return new Intl.DateTimeFormat(LOCALE, sameYear ? { month: 'long', day: 'numeric' } : { year: 'numeric', month: 'long' }).format(date)
 }
 
 /**
@@ -60,7 +63,7 @@ export function relativeWhen(iso, now = Date.now()) {
  */
 export function readWhen(iso, now = Date.now()) {
   const when = relativeWhen(iso, now)
-  return when === '방금' ? '방금 읽었어요' : `${when}에 읽었어요`
+  return when === t('time.now') ? t('time.readNow') : t('time.readAt', { when })
 }
 
 export function monthKey(iso) {
@@ -69,7 +72,7 @@ export function monthKey(iso) {
 }
 
 export function monthLabel(key) {
-  return `${Number(key.slice(5))}월`
+  return new Intl.DateTimeFormat(LOCALE, { month: 'short' }).format(new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1, 1))
 }
 
 /** 최근 12개월의 키를 오래된 순으로 */

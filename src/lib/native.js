@@ -104,7 +104,7 @@ export async function initNative() {
 
       let target = null
       if (/^https?:\/\//i.test(href)) target = href
-      else if (/^\/(terms|privacy|story)(\.html)?(\/|$|\?|#)/.test(href)) target = SITE + href.replace(/\.html/, '')
+      else if (/^\/(terms|privacy|story)(-[a-z]{2})?(\.html)?(\/|$|\?|#)/.test(href)) target = SITE + href.replace(/\.html/, '')
       if (!target) return
 
       e.preventDefault()

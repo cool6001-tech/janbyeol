@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ContactMail } from './Contact.jsx'
+import { t, lang, setLang, LANGS, LANG_NAMES, legalPath } from '../i18n/index.js'
 
 /**
  * 두 버튼은 같은 우주를 보는 두 시점입니다.
@@ -54,7 +55,7 @@ export default function TopBar({ clusterCount, mineMode, onToggleMine, onCosmos,
       <div className="topright">
         {clusterCount > 0 && !mineMode && (
           <span className="chip warmish static" aria-live="polite">
-            공감 성단 · 닮은 별 {clusterCount}
+            {t('top.kin', { n: clusterCount })}
           </span>
         )}
 
@@ -65,14 +66,14 @@ export default function TopBar({ clusterCount, mineMode, onToggleMine, onCosmos,
             onClick={toggleMenu}
             aria-haspopup="true"
             aria-expanded={menuOpen}
-            aria-label="잔별 메뉴"
-            title="안내 · 만든 사람에게"
+            aria-label={t('top.menu')}
+            title={t('top.menuTitle')}
           >
             ?
           </button>
 
           {menuOpen && (
-            <div className="helpmenu" role={view === 'menu' ? 'menu' : 'dialog'} aria-label="잔별 메뉴">
+            <div className="helpmenu" role={view === 'menu' ? 'menu' : 'dialog'} aria-label={t('top.menu')}>
               {view === 'menu' ? (
                 <>
                   <button
@@ -86,8 +87,8 @@ export default function TopBar({ clusterCount, mineMode, onToggleMine, onCosmos,
                   >
                     <i className="hi-dot cool" aria-hidden="true" />
                     <span>
-                      <b>안내 다시 보기</b>
-                      <small>처음 온 것처럼 잔별을 둘러봐요</small>
+                      <b>{t('top.tour')}</b>
+                      <small>{t('top.tourSub')}</small>
                     </span>
                   </button>
                   {onIntro && (
@@ -102,28 +103,45 @@ export default function TopBar({ clusterCount, mineMode, onToggleMine, onCosmos,
                     >
                       <i className="hi-dot cool" aria-hidden="true" />
                       <span>
-                        <b>1분 소개 영상</b>
-                        <small>잔별이 어떤 곳인지 영상으로 봐요</small>
+                        <b>{t('top.intro')}</b>
+                        <small>{t('top.introSub')}</small>
                       </span>
                     </button>
                   )}
                   {/* 잔별 이야기 — 밖에서 처음 온 사람에게 건네는 소개 페이지 (public/story.html) */}
-                  <a className="helpitem" role="menuitem" href="/story">
+                  {/* 화면 언어에 맞는 소개 페이지로 (story.html · story-en.html · story-ja.html) */}
+                  <a className="helpitem" role="menuitem" href={lang === 'ko' ? '/story' : legalPath('story')}>
                     <i className="hi-dot cool" aria-hidden="true" />
                     <span>
-                      <b>잔별 이야기</b>
-                      <small>잔별이 어떤 곳인지 한눈에 읽어요</small>
+                      <b>{t('top.story')}</b>
+                      <small>{t('top.storySub')}</small>
                     </span>
                   </a>
                   <div className="helpsep" aria-hidden="true" />
                   <button className="helpitem" role="menuitem" type="button" onClick={() => setView('mail')}>
                     <i className="hi-dot warm" aria-hidden="true" />
                     <span>
-                      <b>잔별을 만든 사람에게</b>
-                      <small>바라는 점, 함께하고 싶은 일</small>
+                      <b>{t('top.contact')}</b>
+                      <small>{t('top.contactSub')}</small>
                     </span>
                     <em aria-hidden="true">›</em>
                   </button>
+                  {/* 화면 언어 — 처음엔 폰 언어를 따르고, 여기서 바꾸면 그 말로 기억합니다 */}
+                  <div className="helpsep" aria-hidden="true" />
+                  <div className="helplang" role="group" aria-label={t('top.lang')}>
+                    {LANGS.map((code) => (
+                      <button
+                        key={code}
+                        type="button"
+                        lang={code}
+                        className={code === lang ? 'on' : ''}
+                        aria-pressed={code === lang}
+                        onClick={() => code !== lang && setLang(code)}
+                      >
+                        {LANG_NAMES[code]}
+                      </button>
+                    ))}
+                  </div>
                 </>
               ) : (
                 <ContactMail onBack={() => setView('menu')} />
@@ -132,12 +150,12 @@ export default function TopBar({ clusterCount, mineMode, onToggleMine, onCosmos,
           )}
         </div>
 
-        <div className="segment" role="group" aria-label="하늘을 보는 시점">
+        <div className="segment" role="group" aria-label={t('top.view')}>
           <button className={`chip${mineMode ? ' on' : ''}`} onClick={onToggleMine} aria-pressed={mineMode}>
-            내가 띄운 별
+            {t('top.mine')}
           </button>
           <button className={`chip${mineMode ? '' : ' on'}`} onClick={onCosmos} aria-pressed={!mineMode}>
-            전체 은하
+            {t('top.cosmos')}
           </button>
         </div>
       </div>

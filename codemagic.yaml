@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------
+# 잔별 — 클라우드 맥에서 iOS 앱을 빌드해 TestFlight 에 올립니다
+# ---------------------------------------------------------------
+# 맥 없이 아이폰 앱을 내기 위한 설정입니다. 자세한 순서는 APP.md 「4. 애플 앱스토어」.
+#
+# Codemagic 에 미리 넣어 둘 것 (한 번만)
+#   · Integrations → Developer Portal  에 App Store Connect API 키 추가
+#       → 이름을 아래 integrations.app_store_connect 와 같게: janbyeol-asc
+#   · 앱 → Environment variables → 그룹 janbyeol_env 에 (모두 Secret 체크)
+#       VITE_SUPABASE_URL        .env.local 과 같은 값
+#       VITE_SUPABASE_ANON_KEY   .env.local 과 같은 값
+#       CERTIFICATE_PRIVATE_KEY  npm run ios:cert-key 로 만든 파일 내용 전체
+#
+# 빌드는 자동으로 돌지 않습니다 (무료 시간 아끼기).
+# Codemagic 화면에서 「Start new build」를 눌러 시작하세요.
+# ---------------------------------------------------------------
+
+workflows:
+  ios-testflight:
+    name: 잔별 iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    integrations:
+      app_store_connect: janbyeol-asc
+
+    environment:
+      groups:
+        - janbyeol_env
+      vars:
+        BUNDLE_ID: com.janbyeol.app
+        APP_VERSION: 1.0.0 # 스토어에 보이는 버전. 새 버전을 낼 때 올리세요 (1.0.1, 1.1.0 …)
+      node: 22
+      xcode: latest
+
+    scripts:
+      - name: 패키지 설치
+        script: npm ci
+
+      - name: iOS 프로젝트 준비 (웹 빌드 · 딥링크 · 아이콘 · 버전)
+        # BUILD_NUMBER 는 Codemagic 이 빌드할 때마다 1, 2, 3 … 으로 올려 줍니다
+        script: bash scripts/ios-ci-prepare.sh
+
+      - name: 서명 준비 (인증서·프로파일을 애플 계정에 자동 생성)
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles --project ios/App/App.xcodeproj
+
+      - name: IPA 빌드
+        script: |
+          xcode-project build-ipa \
+            --project ios/App/App.xcodeproj \
+            --scheme App
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EMOTION_COLORS, EMOTION_ORDER, cssColor } from '../lib/emotionColor.js'
+import { t, tx, emotionLabel } from '../i18n/index.js'
 
 /**
  * 처음 온 사람을 위한 안내
@@ -23,52 +24,52 @@ const STEPS = [
   {
     id: 'star',
     kind: 'sky',
-    eyebrow: '잔별',
-    title: '별 하나는, 누군가의 이야기예요',
-    body: '이 은하의 별은 모두 누군가 띄운 이야기예요. 한 사람의 별은 한자리에 모여 성단이 되고, 성단들이 모여 은하가 됩니다.',
+    eyebrow: t('tour.star.eyebrow'),
+    title: t('tour.star.title'),
+    body: t('tour.star.body'),
     art: 'scale',
   },
   {
     id: 'open',
     kind: 'sky',
-    eyebrow: '읽고, 건네기',
-    title: '별을 누르면 이야기가 열려요',
-    body: '마음이 닿았다면 온기를 더하고, 건네고 싶은 말이 있다면 별빛을 이어주세요.',
+    eyebrow: t('tour.open.eyebrow'),
+    title: t('tour.open.title'),
+    body: t('tour.open.body'),
     art: 'actions',
   },
   {
     id: 'bond',
     kind: 'sky',
-    eyebrow: '이어진 빛',
-    title: '닮은 마음은 빛으로 이어져요',
-    body: '비슷한 하루를 지나온 사람의 별끼리는 가느다란 선이 그어져요. 은하 저편에도 나와 같은 밤을 보낸 누군가가 있다는 뜻이에요.',
+    eyebrow: t('tour.bond.eyebrow'),
+    title: t('tour.bond.title'),
+    body: t('tour.bond.body'),
     art: 'bond',
   },
   {
     id: 'compose',
     kind: 'target',
     target: '.composer',
-    eyebrow: '별 띄우기',
-    title: '당신의 이야기도 띄워보세요',
-    body: '한 줄만이라도 충분하고, 마음에 남은 이야기를 길게 써 내려가도 좋아요. 사진도 한 장 담을 수 있어요. 띄우는 순간, 닮은 마음들이 곁으로 모여듭니다.',
+    eyebrow: t('tour.compose.eyebrow'),
+    title: t('tour.compose.title'),
+    body: t('tour.compose.body'),
   },
   {
     // 이 장면 동안 실제로 '나의 성단' 시점이 켜집니다 (App이 전환)
     id: 'mine',
     kind: 'target',
     target: '.segment .chip:nth-child(1)',
-    eyebrow: '내가 띄운 별',
-    title: '내 이야기들은 한자리에 모여요',
-    body: '‘내가 띄운 별’을 누르면 내 별만 밝아지고, 지금까지 쓴 글을 목록으로 모아 볼 수 있어요.',
+    eyebrow: t('tour.mine.eyebrow'),
+    title: t('tour.mine.title'),
+    body: t('tour.mine.body'),
   },
   {
     // 그리고 다시 '전체 은하'로
     id: 'cosmos',
     kind: 'target',
     target: '.segment .chip:nth-child(2)',
-    eyebrow: '전체 은하',
-    title: '언제든, 모두의 하늘로',
-    body: '‘전체 은하’를 누르면 모든 사람의 별이 함께 떠 있는 하늘로 돌아와요. 오늘은 누가 어떤 이야기를 띄웠는지 천천히 둘러보세요.',
+    eyebrow: t('tour.cosmos.eyebrow'),
+    title: t('tour.cosmos.title'),
+    body: t('tour.cosmos.body'),
   },
   { id: 'finale', kind: 'open' },
 ]
@@ -266,23 +267,23 @@ export default function Tutorial({ narrow, reducedMotion, onStep, onInset, onFin
 
       {step.id === 'prologue' && (
         <div className="tour-open" key="prologue">
-          <span className="tour-kicker">처음 오셨군요</span>
+          <span className="tour-kicker">{t('tour.kicker.first')}</span>
           <h2 id="tour-title-prologue">
-            눈부시게 화려하지 않아도 괜찮아요.
+            {t('tour.prologue.h1')}
             <br />
-            우리는 모두 서로를 은은하게 비추는 별이니까요.
+            {t('tour.prologue.h2')}
           </h2>
           <p>
-            잔별은 사소한 하루와 마음에 남은 이야기를 띄우고,
+            {t('tour.prologue.p1')}
             <br />
-            닮은 마음끼리 서로를 비추는 작은 우주예요.
+            {t('tour.prologue.p2')}
           </p>
           <div className="tour-open-actions">
             <button ref={primaryRef} className="tour-primary" onClick={next}>
-              천천히 둘러보기
+              {t('tour.prologue.go')}
             </button>
             <button className="tour-quiet" onClick={() => close('skip')}>
-              안내 없이 시작할게요
+              {t('tour.prologue.skip')}
             </button>
           </div>
         </div>
@@ -290,23 +291,23 @@ export default function Tutorial({ narrow, reducedMotion, onStep, onInset, onFin
 
       {step.id === 'finale' && (
         <div className="tour-open" key="finale">
-          <span className="tour-kicker">이제, 당신의 밤</span>
-          <h2 id="tour-title-finale">오늘을 비출 차례예요.</h2>
+          <span className="tour-kicker">{t('tour.finale.kicker')}</span>
+          <h2 id="tour-title-finale">{t('tour.finale.title')}</h2>
           <p>
-            누군가의 별을 먼저 열어보거나,
+            {t('tour.finale.p1')}
             <br />
-            단 한 줄만이라도, 당신의 별을 띄울 수 있어요.
+            {t('tour.finale.p2')}
           </p>
           <div className="tour-open-actions row">
             <button className="tour-secondary" onClick={() => close('read')}>
-              별 하나 열어보기
+              {t('tour.finale.read')}
             </button>
             <button ref={primaryRef} className="tour-primary" onClick={() => close('write')}>
-              나의 이야기 쓰기
+              {t('tour.finale.write')}
             </button>
           </div>
           <small className="tour-note">
-            이 안내는 오른쪽 위 <i aria-hidden="true">?</i> 에서 언제든 다시 볼 수 있어요.
+            {tx('tour.finale.note', { icon: <i aria-hidden="true">?</i> })}
           </small>
         </div>
       )}
@@ -316,7 +317,7 @@ export default function Tutorial({ narrow, reducedMotion, onStep, onInset, onFin
           <header className="tour-cardhead">
             <span className="tour-eyebrow">{step.eyebrow}</span>
             <button className="tour-skip" onClick={() => close('skip')}>
-              건너뛰기
+              {t('tour.skip')}
             </button>
           </header>
 
@@ -337,10 +338,10 @@ export default function Tutorial({ narrow, reducedMotion, onStep, onInset, onFin
             <Progress current={lesson} total={LESSONS.length} />
             <div className="tour-nav">
               <button className="tour-quiet" onClick={prev} disabled={lesson <= 0} aria-hidden={lesson <= 0}>
-                이전
+                {t('tour.prev')}
               </button>
               <button ref={primaryRef} className="tour-primary small" onClick={next}>
-                {lesson === LESSONS.length - 1 ? '마치기' : '다음'}
+                {lesson === LESSONS.length - 1 ? t('tour.done') : t('tour.next')}
               </button>
             </div>
           </footer>
@@ -348,7 +349,7 @@ export default function Tutorial({ narrow, reducedMotion, onStep, onInset, onFin
       )}
 
       <p className="sr-only" aria-live="polite">
-        {lesson >= 0 ? `${LESSONS.length}개 중 ${lesson + 1}번째 안내: ${step.title}` : ''}
+        {lesson >= 0 ? t('tour.sr', { total: LESSONS.length, n: lesson + 1, title: step.title }) : ''}
       </p>
     </div>
   )
@@ -369,7 +370,7 @@ function Progress({ current, total }) {
       height="12"
       viewBox={`0 0 ${width} 12`}
       role="img"
-      aria-label={`${total}개 중 ${current + 1}번째`}
+      aria-label={t('tour.progress', { total, n: current + 1 })}
     >
       {Array.from({ length: total - 1 }, (_, i) => (
         <line
@@ -420,8 +421,8 @@ function ArtScale() {
           <circle cx="32" cy="24" r="2.6" className="core twinkle" />
         </svg>
         <figcaption>
-          <b>잔별</b>
-          <span>나의 이야기</span>
+          <b>{t('tour.scale.star')}</b>
+          <span>{t('tour.scale.starSub')}</span>
         </figcaption>
       </figure>
       <figure>
@@ -440,8 +441,8 @@ function ArtScale() {
           ))}
         </svg>
         <figcaption>
-          <b>성단</b>
-          <span>한 사람의 기록</span>
+          <b>{t('tour.scale.cluster')}</b>
+          <span>{t('tour.scale.clusterSub')}</span>
         </figcaption>
       </figure>
       <figure>
@@ -453,8 +454,8 @@ function ArtScale() {
           <circle cx="32" cy="24" r="3" className="core warmcore" />
         </svg>
         <figcaption>
-          <b>은하</b>
-          <span>모두의 하루</span>
+          <b>{t('tour.scale.galaxy')}</b>
+          <span>{t('tour.scale.galaxySub')}</span>
         </figcaption>
       </figure>
     </div>
@@ -464,13 +465,13 @@ function ArtScale() {
 /** 별의 색은 이야기의 마음 — 한 줄짜리 작은 범례 */
 function EmotionLegend() {
   return (
-    <div className="tour-emolegend" aria-label="별의 색은 이야기의 마음이에요">
-      <span className="tour-emolegend-lede">별의 색은 이야기의 마음이에요</span>
+    <div className="tour-emolegend" aria-label={t('tour.legend')}>
+      <span className="tour-emolegend-lede">{t('tour.legend')}</span>
       <ul>
         {EMOTION_ORDER.map((k) => (
           <li key={k}>
             <i style={{ background: cssColor(EMOTION_COLORS[k]), boxShadow: `0 0 8px ${cssColor(EMOTION_COLORS[k], 0.8)}` }} />
-            {k}
+            {emotionLabel(k)}
           </li>
         ))}
       </ul>
@@ -487,9 +488,9 @@ function ArtActions() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M12 3c2.5 3.2 1 4.8 0 6-1.4 1.7-2.6 3-2.6 5A4.6 4.6 0 0 0 12 19a4.6 4.6 0 0 0 4.6-5c0-1.5-.8-2.6-1.6-3.6" />
           </svg>
-          온기 더하기
+          {t('tour.actions.warm')}
         </span>
-        <small>“나도 그랬어요” 하는 공감</small>
+        <small>{t('tour.actions.warmSub')}</small>
       </div>
       <div className="tour-demo-row">
         <span className="tour-faux-reply">
@@ -499,10 +500,10 @@ function ArtActions() {
             </svg>
           </span>
           <span>
-            별빛 이어가기<em> — 다정한 한 줄</em>
+            {t('tour.actions.reply')}<em>{t('tour.actions.replyEm')}</em>
           </span>
         </span>
-        <small>짧은 답글</small>
+        <small>{t('tour.actions.replySub')}</small>
       </div>
     </div>
   )
@@ -536,8 +537,8 @@ function ArtBond({ still }) {
         </g>
       </svg>
       <div className="tour-bond-labels">
-        <span>나의 비 오는 밤</span>
-        <span>누군가의 비 오는 밤</span>
+        <span>{t('tour.bond.mine')}</span>
+        <span>{t('tour.bond.theirs')}</span>
       </div>
     </div>
   )

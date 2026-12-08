@@ -7,8 +7,15 @@
 export const FEATURE_ONCE_FROM = Date.parse('2026-10-15T00:00:00+09:00')
 export const isFeatureOnce = () => Date.now() >= FEATURE_ONCE_FROM
 
-/** 약관 변경 안내를 화면에 띄우는 기간 — 적용 7일 전부터 적용 후 7일까지 */
+/**
+ * 약관·방침 변경 안내 — 적용 7일 전부터 적용 후 7일까지 화면 아래에 띄웁니다 (이용약관 제3조).
+ * 다음에 또 바꿀 때는 id 와 날짜, 문구만 고치면 됩니다. id 가 바뀌면 전에 닫은 사람에게도 다시 보여요.
+ * (한국어 화면에서만 보입니다 — 영어·일본어 문서는 이번에 처음 게시되는 번역본이라서요)
+ */
 export const TERMS_NOTICE = {
-  id: 'terms-20261014',
-  until: Date.parse('2026-10-22T00:00:00+09:00'),
+  id: 'policy-20261215',
+  until: Date.parse('2026-12-22T00:00:00+09:00'),
+  title: '12월 15일부터 이용약관과 개인정보처리방침이 바뀌어요.',
+  body: "아이폰 '애플로 지키기'와 '번역하기'의 처리 내용을 더했어요.",
+  href: '/privacy.html',
 }

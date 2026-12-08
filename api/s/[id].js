@@ -16,6 +16,47 @@ import { createClient } from '@supabase/supabase-js'
 
 const BASE = process.env.PUBLIC_BASE_URL || 'https://janbyeol.com'
 
+/**
+ * 미리보기의 말
+ * ---------------------------------------------------------------
+ * 카카오톡·라인·iMessage 의 미리보기 봇은 받는 사람의 언어를 알려주지 않습니다.
+ * 그래서 **공유한 사람의 화면 언어**를 주소에 실어 보냅니다 (/s/<id>?l=en).
+ * 보통 같은 말을 쓰는 사람끼리 주고받으니까요. 한국어 링크는 예전 그대로(?l 없음)입니다.
+ */
+const TEXT = {
+  ko: {
+    locale: 'ko_KR',
+    site: '잔별',
+    homeTitle: '잔별 — 사소한 하루가 별이 되어 떠오르는 곳',
+    creed: '별거 아닌 줄 알았던 당신의 오늘이, 이곳에선 누군가의 밤을 비추는 별이 됩니다.',
+    lit: (n) => `${n}명의 밤을 비춘 별이에요. 당신의 오늘도 여기에 띄워보세요.`,
+    suffix: '잔별',
+    going: '잔별로 데려다드릴게요.',
+    open: '바로 열기',
+  },
+  en: {
+    locale: 'en_US',
+    site: 'Janbyeol',
+    homeTitle: 'Janbyeol — where ordinary days rise as stars',
+    creed: 'The day you thought was nothing much becomes a star that lights up someone’s night here.',
+    lit: (n) => `A star that lit up ${n} ${n === 1 ? 'person’s night' : 'people’s nights'}. Send up your own day, too.`,
+    suffix: 'Janbyeol',
+    going: 'Taking you to Janbyeol.',
+    open: 'Open now',
+  },
+  ja: {
+    locale: 'ja_JP',
+    site: 'ジャンビョル',
+    homeTitle: 'ジャンビョル — ささやかな一日が星になって浮かぶ場所',
+    creed: 'なんでもないと思っていたあなたの今日が、ここでは誰かの夜を照らす星になります。',
+    lit: (n) => `${n}人の夜を照らした星です。あなたの今日も、ここに浮かべてみませんか。`,
+    suffix: 'ジャンビョル',
+    going: 'ジャンビョルへご案内します。',
+    open: 'すぐに開く',
+  },
+}
+const langOf = (q) => (TEXT[q] ? q : 'ko')
+
 /** 남의 글을 HTML 안에 넣습니다 — 반드시 막아야 하는 자리 */
 function esc(s = '') {
   return String(s)
@@ -26,17 +67,18 @@ function esc(s = '') {
     .replace(/'/g, '&#39;')
 }
 
-function page({ title, description, image, url, redirectTo }) {
+function page({ title, description, image, url, redirectTo, lang = 'ko' }) {
+  const T = TEXT[lang]
   return `<!doctype html>
-<html lang="ko">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
 <meta property="og:type" content="article" />
-<meta property="og:site_name" content="잔별" />
-<meta property="og:locale" content="ko_KR" />
+<meta property="og:site_name" content="${esc(T.site)}" />
+<meta property="og:locale" content="${T.locale}" />
 <meta property="og:url" content="${esc(url)}" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(description)}" />
@@ -60,7 +102,7 @@ function page({ title, description, image, url, redirectTo }) {
 </head>
 <body>
   <main>
-    <p>잔별로 데려다드릴게요.<br /><a href="${esc(redirectTo)}">바로 열기</a></p>
+    <p>${esc(T.going)}<br /><a href="${esc(redirectTo)}">${esc(T.open)}</a></p>
   </main>
 </body>
 </html>`
@@ -84,6 +126,8 @@ function entryOf(query) {
 export default async function handler(req, res) {
   const id = String(req.query.id || '')
   const from = entryOf(req.query)
+  const lang = langOf(String(req.query.l || ''))
+  const T = TEXT[lang]
   const validId = /^[A-Za-z0-9_-]{1,64}$/.test(id) // 별 id 모양이 아니면 찾아보지도 않습니다
 
   const sb = createClient(
@@ -101,11 +145,12 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     return res.status(200).send(
       page({
-        title: '잔별 — 사소한 하루가 별이 되어 떠오르는 곳',
-        description: '별거 아닌 줄 알았던 당신의 오늘이, 이곳에선 누군가의 밤을 비추는 별이 됩니다.',
+        title: T.homeTitle,
+        description: T.creed,
         image: `${BASE}/og-image.png?v=1`,
         url: `${BASE}/`,
         redirectTo: `${BASE}/`,
+        lang,
       })
     )
   }
@@ -118,13 +163,11 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   res.status(200).send(
     page({
-      title: `“${short}” — 잔별`,
-      description:
-        star.warmth > 0
-          ? `${star.warmth}명의 밤을 비춘 별이에요. 당신의 오늘도 여기에 띄워보세요.`
-          : '별거 아닌 줄 알았던 당신의 오늘이, 이곳에선 누군가의 밤을 비추는 별이 됩니다.',
-      image: `${BASE}/api/card/${encodeURIComponent(star.id)}.jpg`,
-      url: `${BASE}/s/${encodeURIComponent(star.id)}`,
+      title: `“${short}” — ${T.suffix}`,
+      description: star.warmth > 0 ? T.lit(star.warmth) : T.creed,
+      image: `${BASE}/api/card/${encodeURIComponent(star.id)}.jpg${lang === 'ko' ? '' : `?l=${lang}`}`,
+      url: `${BASE}/s/${encodeURIComponent(star.id)}${lang === 'ko' ? '' : `?l=${lang}`}`,
+      lang,
       // from=… — 앱이 '어느 길로 들어왔나'를 날짜별 합계로만 셉니다
       // (스크래퍼는 스크립트를 실행하지 않아 세지 않습니다)
       redirectTo: `${BASE}/?star=${encodeURIComponent(star.id)}&from=${from}`,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../i18n/index.js'
 
 /**
  * 잔별을 만든 사람에게
@@ -14,7 +15,7 @@ import { useEffect, useRef, useState } from 'react'
  */
 export const CONTACT_EMAIL = 'cool6001@gmail.com'
 
-const MAIL_SUBJECT = '[잔별] '
+const MAIL_SUBJECT = t('contact.subject')
 
 /** 주소를 클립보드에 — 클립보드 권한이 없는 환경에서도 되도록 한 번 더 시도합니다 */
 async function copyText(text) {
@@ -59,25 +60,25 @@ export function ContactMail({ onBack, titleId }) {
     <div className="contactmail">
       {onBack && (
         <button className="contactback" type="button" onClick={onBack}>
-          ‹ 메뉴
+          {t('contact.menu')}
         </button>
       )}
       <p className="cm-lede" id={titleId}>
-        잔별을 만든 사람에게
+        {t('contact.lede1')}
         <br />
-        전하고 싶은 이야기가 있나요?
+        {t('contact.lede2')}
       </p>
       <p className="cm-sub">
-        바라는 점, 함께하고 싶은 일, 불편했던 점까지 — 무엇이든 편하게 보내주세요.
+        {t('contact.sub')}
       </p>
       {/* 길게 눌러 직접 고를 수도 있게 글자로 둡니다 */}
       <div className="cm-addr">{CONTACT_EMAIL}</div>
       <div className="cm-actions">
         <button className="cm-copy" type="button" onClick={copy} aria-live="polite">
-          {copied === 'ok' ? '복사했어요' : copied === 'fail' ? '길게 눌러 복사해 주세요' : '주소 복사'}
+          {copied === 'ok' ? t('contact.copied') : copied === 'fail' ? t('contact.copyFail') : t('contact.copy')}
         </button>
         <a className="cm-write" href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(MAIL_SUBJECT)}`}>
-          메일 쓰기
+          {t('contact.write')}
         </a>
       </div>
     </div>
@@ -103,7 +104,7 @@ export function ContactSheet({ onClose }) {
     >
       <section className="contactsheet" role="dialog" aria-modal="true" aria-labelledby="contact-title">
         <span className="grip" aria-hidden="true" />
-        <button className="close" type="button" onClick={onClose} aria-label="닫기">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           ×
         </button>
         <ContactMail titleId="contact-title" />

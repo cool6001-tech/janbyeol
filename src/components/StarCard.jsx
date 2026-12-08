@@ -9,6 +9,7 @@ import { isForeign, myLanguage } from '../lib/lang.js'
 import { storage } from '../lib/storage.js'
 import { siteOrigin } from '../lib/platform.js'
 import { shareLink } from '../lib/native.js'
+import { t, tx, emotionLabel, lang } from '../i18n/index.js'
 
 /**
  * 카드 공유 동의를 받기 시작한 때 (한국 시간 2026-10-30 0시).
@@ -100,7 +101,7 @@ export default function StarCard({
     try {
       setTranslated(await storage.translate(star.id, myLanguage()))
     } catch {
-      onNotice?.('지금은 옮겨 읽지 못했어요. 잠시 뒤에 다시 해주세요.')
+      onNotice?.(t('card.translateFail'))
     } finally {
       setTranslating(false)
     }
@@ -123,11 +124,12 @@ export default function StarCard({
    */
   const share = async () => {
     // 앱에서 열려도 받는 사람에게는 janbyeol.com 주소가 가야 합니다
-    const url = `${siteOrigin()}/s/${star.id}`
+    // 영어·일본어 화면에서 보낸 링크는 미리보기도 그 말로 (?l=en · ?l=ja — api/s/[id].js)
+    const url = `${siteOrigin()}/s/${star.id}${lang === 'ko' ? '' : `?l=${lang}`}`
     const text = star.text.length > 40 ? `${star.text.slice(0, 40)}…` : star.text
     try {
-      const how = await shareLink({ title: '잔별', text, url })
-      if (how === 'copied') onNotice?.('주소를 복사했어요. 어디든 붙여넣어 보내세요.')
+      const how = await shareLink({ title: t('brand'), text, url })
+      if (how === 'copied') onNotice?.(t('card.copied'))
     } catch {
       /* 사용자가 공유창을 닫은 것 — 알릴 일이 아닙니다 */
     }
@@ -159,14 +161,14 @@ export default function StarCard({
         { onLinkShare: share }
       )
     } catch {
-      onNotice?.('카드를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+      onNotice?.(t('card.sheetFail'))
     }
   }
 
   return (
     <section className={`card${open ? ' open' : ''}`} aria-live="polite">
       <span className="grip" aria-hidden="true" />
-      <button className="close" onClick={onClose} aria-label="닫기">
+      <button className="close" onClick={onClose} aria-label={t('common.close')}>
         ×
       </button>
       {/* 남의 별에만 — 내 글을 내가 신고할 일은 없으니까요 */}
@@ -188,23 +190,23 @@ export default function StarCard({
             className="photo"
             style={{ backgroundImage: `url(${photo})` }}
             onClick={() => setViewPhoto(true)}
-            aria-label="사진 크게 보기"
+            aria-label={t('card.viewPhoto')}
           />
         )}
         {shine && (
           <div className="shinebadge">
             <span className="shinebadge-star" aria-hidden="true" />
-            <b>오늘 가장 빛나는 별</b>
+            <b>{t('card.shine')}</b>
           </div>
         )}
         <div className="meta">
           {/* 하늘에서 본 그 별의 색 그대로 — 어떤 마음의 이야기인지 */}
           <span className="dot" style={{ color: cssColor(EMOTION_COLORS[emotionOf(star)]) }} />
           <em className="emo" style={{ color: cssColor(EMOTION_COLORS[emotionOf(star)]) }}>
-            {emotionOf(star)}
+            {emotionLabel(emotionOf(star))}
           </em>
           <em>
-            {mine ? '나의 별 · ' : ''}
+            {mine ? t('card.mine') : ''}
             {relativeWhen(star.createdAt)}
           </em>
           {/* 하늘의 별길을 놓쳤더라도, 여는 순간 바로 알 수 있게 */}
@@ -229,11 +231,11 @@ export default function StarCard({
           <div className="translateline">
             {translated ? (
               <button type="button" onClick={() => setTranslated(null)}>
-                원문 보기
+                {t('card.original')}
               </button>
             ) : (
               <button type="button" disabled={translating} onClick={readInMyLanguage}>
-                {translating ? '옮기는 중…' : '번역하기'}
+                {translating ? t('card.translating') : t('card.translate')}
               </button>
             )}
           </div>
@@ -247,19 +249,19 @@ export default function StarCard({
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                 <path d="M12 3c2.5 3.2 1 4.8 0 6-1.4 1.7-2.6 3-2.6 5A4.6 4.6 0 0 0 12 19a4.6 4.6 0 0 0 4.6-5c0-1.5-.8-2.6-1.6-3.6" />
               </svg>
-              온기 더하기
+              {t('card.warm')}
               <i className="warmspark" aria-hidden="true" />
               <i className="warmspark two" aria-hidden="true" />
             </button>
           )}
-          <span className="count">{mine ? '받은 온기' : '온기'} {star.warmth || 0}</span>
+          <span className="count">{mine ? t('card.warmthMine') : t('card.warmth')} {star.warmth || 0}</span>
           {/* 종이비행기 — 온기 옆, 오른쪽 끝. 누르면 카드 창이 열립니다 (이미지 · 움직이는 카드 · 링크 보내기) */}
-          <button className="sharebtn" onClick={keepAsCard} aria-label="이 별 공유하기">
+          <button className="sharebtn" onClick={keepAsCard} aria-label={t('card.shareAria')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21.5 2.5 10.6 13.4" />
               <path d="M21.5 2.5 14.6 21.2l-4-7.8-7.8-4z" />
             </svg>
-            공유하기
+            {t('card.share')}
           </button>
         </div>
         {/* 태그는 화면에 적지 않습니다.
@@ -268,7 +270,7 @@ export default function StarCard({
             다만 태그 자체는 살아 있습니다 — 별이 은하 어디쯤에 자리잡을지,
             무슨 색으로 빛날지를 이 값이 정합니다 (galaxy.js, emotionColor.js). */}
         {anniversary && (
-          <p className="anniversary">{yearsAgo(star.createdAt)}년 전 오늘, 당신은 여기 있었어요.</p>
+          <p className="anniversary">{t('card.anniversary', { n: yearsAgo(star.createdAt) })}</p>
         )}
 
         {/* 내 잔별에만 — 글이 끝나는 자리에 둡니다.
@@ -278,17 +280,17 @@ export default function StarCard({
           <div className="removeone">
             {confirmRemove ? (
               <>
-                <span>이어진 별빛과 온기도 함께 사라져요.</span>
+                <span>{t('card.removeWarn')}</span>
                 <button type="button" className="yes" onClick={() => onRemove(star.id)}>
-                  거두기
+                  {t('card.removeYes')}
                 </button>
                 <button type="button" onClick={() => setConfirmRemove(false)}>
-                  그대로 두기
+                  {t('card.removeNo')}
                 </button>
               </>
             ) : (
               <button type="button" onClick={() => setConfirmRemove(true)}>
-                이 별 거두기
+                {t('card.remove')}
               </button>
             )}
           </div>
@@ -301,7 +303,7 @@ export default function StarCard({
         {/* 닮은 별에서 왔다면 — 내 잔별로 한 번에 돌아가기 */}
         {backTo && onBack && (
           <button type="button" className="kinback" onClick={() => onBack(backTo)}>
-            {backIsMine ? '‹ 내 별로 돌아가기' : '‹ 이전 별로 돌아가기'}
+            {backIsMine ? t('card.backMine') : t('card.backPrev')}
           </button>
         )}
 
@@ -309,14 +311,14 @@ export default function StarCard({
             하나를 누르면 그 별 곁으로 또 다른 별들이 모여요. 꼬리에 꼬리를 물고 읽어 나가는 길입니다. */}
         {kin && kin.length === 0 && (
           <p className="kin-empty">
-            아직 이 별과 닮은 별이 많지 않아요. 별이 쌓일수록 더 많은 별이 모여들어요.
+            {t('card.kinEmpty')}
           </p>
         )}
 
         {kin && kin.length > 0 && (
-          <section className="kin" aria-label={mine ? '나에게 모인 별' : '이 별에 이어진 별'}>
+          <section className="kin" aria-label={mine ? t('card.kinMine') : t('card.kinOther')}>
             <h4>
-              {mine ? '나에게 모인 별' : '이 별에 이어진 별'} <b>{kin.length}</b>
+              {mine ? t('card.kinMine') : t('card.kinOther')} <b>{kin.length}</b>
             </h4>
             <ul>
               {kin.map((k) => (
@@ -335,7 +337,7 @@ export default function StarCard({
             </ul>
             {kinMore && (
               <button type="button" className="kinmore" onClick={() => onMoreKin?.()}>
-                별 더 불러오기 +5
+                {t('card.kinMore')}
               </button>
             )}
           </section>
@@ -343,7 +345,7 @@ export default function StarCard({
 
         {mine && star.warmth > 0 && (
           <p className="glowline">
-            별거 아니라 생각한 이 한 줄이, <b>{star.warmth}명</b>의 밤을 비췄어요.
+            {tx('card.glow', { n: <b>{t('card.glowPeople', { n: star.warmth })}</b> })}
           </p>
         )}
 
@@ -351,15 +353,15 @@ export default function StarCard({
             허락은 처음 띄울 때 한 번 묻고, 전체 선택은 나의 성단에서 바꿉니다 (약관 제9조). */}
         {mine && onAllowFeature && star.allowFeature === true && (
           <p className="featureon">
-            <span>공식 계정에 소개될 수 있는 별이에요</span>
+            <span>{t('card.featureOn')}</span>
             <button
               type="button"
               onClick={() => {
                 onAllowFeature(star.id, false)
-                onNotice?.('이 별의 소개 허락을 거뒀어요')
+                onNotice?.(t('card.featureOffDone'))
               }}
             >
-              이 별만 거두기
+              {t('card.featureOffOne')}
             </button>
           </p>
         )}
@@ -373,19 +375,19 @@ export default function StarCard({
               onChange={(e) => {
                 if (!e.target.checked) return
                 onAllowFeature(star.id, true)
-                onNotice?.('이 별은 공식 계정에 소개될 수 있어요')
+                onNotice?.(t('card.featureAllowDone'))
               }}
             />
-            <span>잔별 공식 계정에 소개되어도 좋아요</span>
+            <span>{t('card.featureAllow')}</span>
           </label>
         )}
 
         <div className="threads">
           {replies.length === 0 ? (
             <p className="empty">
-              아직 이어진 별빛이 없어요.
+              {t('card.repliesEmpty1')}
               <br />
-              먼저 한 줄을 건네보세요.
+              {t('card.repliesEmpty2')}
             </p>
           ) : (
             replies.map((r) => (
@@ -415,18 +417,18 @@ export default function StarCard({
           id="reply-input"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="별빛 이어가기 — 다정한 한 줄"
-          aria-label="댓글 입력"
+          placeholder={t('card.replyPh')}
+          aria-label={t('card.replyAria')}
           maxLength={80}
         />
-        <button type="submit">잇기</button>
+        <button type="submit">{t('card.replySend')}</button>
       </form>
       {/* 카드는 움직임(transform)이 걸려 있어 그 안에서는 '화면 가득'이 카드 크기로 갇힙니다.
           그래서 화면 맨 바깥(body)에 따로 띄웁니다. */}
       {viewPhoto && photo && createPortal(
-        <div className="photoview" role="dialog" aria-label="사진" onClick={() => setViewPhoto(false)}>
-          <img src={photo} alt="이 잔별에 담긴 사진" />
-          <button type="button" className="photoview-close" aria-label="사진 닫기">
+        <div className="photoview" role="dialog" aria-label={t('card.photo')} onClick={() => setViewPhoto(false)}>
+          <img src={photo} alt={t('card.photoAlt')} />
+          <button type="button" className="photoview-close" aria-label={t('card.photoClose')}>
             ×
           </button>
         </div>,

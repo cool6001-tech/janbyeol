@@ -10,6 +10,11 @@
 |---|---|---|
 | `JanbyeolSerif-KR.otf` | Noto Serif CJK KR (Medium) | 카드 본문 — 화면의 Gowun Batang 자리 |
 | `JanbyeolSans-KR.otf` | Noto Sans CJK KR (Light) | 감정·온기·서명 |
+| `JanbyeolSerif-JP.otf` | Noto Serif CJK JP (Medium) | 일본어로 쓴 별의 본문 (한국어 글꼴에 없는 가나·한자만) |
+| `JanbyeolSans-JP.otf` | Noto Sans CJK JP (Light) | 일본어 카드의 감정·온기·서명 |
+
+일본어 두 벌은 가나와 자주 쓰는 한자(JIS 제1·2수준 6,356자)만 남긴 서브셋으로, 합쳐 4.4MB 정도입니다.
+카드는 한국어 글꼴을 먼저 쓰고 그 글꼴에 없는 글자만 일본어 글꼴로 그립니다.
 
 둘 다 한글 음절 전체(11,172자)와 ASCII, 자주 쓰는 문장부호만 남기고
 잘라낸 **서브셋**입니다. 원본이 각 16MB 남짓이라 그대로 두면

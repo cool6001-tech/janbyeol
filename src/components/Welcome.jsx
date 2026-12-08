@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js'
+
 /**
  * 첫 화면의 두 마디.
  *
@@ -16,9 +18,9 @@ export default function Welcome({ gone, layout }) {
         aria-hidden={gone}
       >
         <p>
-          눈부시게 화려하지 않아도 괜찮아요.
+          {t('welcome.1')}
           <br />
-          우리는 모두 서로를 은은하게 비추는 별이니까요.
+          {t('welcome.2')}
         </p>
       </div>
 
@@ -27,7 +29,7 @@ export default function Welcome({ gone, layout }) {
         style={layout ? { top: `${layout.hintTop}px` } : undefined}
         aria-hidden={gone}
       >
-        <small>별 하나를 눌러보세요</small>
+        <small>{t('welcome.hint')}</small>
       </div>
     </>
   )

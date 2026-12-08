@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { visitorLink } from '../data/visitors.js'
 import { countVisitorEvent } from '../lib/visitorStats.js'
+import { t } from '../i18n/index.js'
 
 /**
  * 손님별 소개 시트
@@ -41,7 +42,7 @@ export default function VisitorSheet({ visitor, onClose }) {
       >
         {visitor.art && artOk && <VisitorArt art={visitor.art} onError={() => setArtOk(false)} />}
         <span className="grip" aria-hidden="true" />
-        <button className="close" type="button" onClick={onClose} aria-label="닫기">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           ×
         </button>
         <div className="vs-body">

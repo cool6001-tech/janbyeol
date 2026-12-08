@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { isFeatureOnce } from '../lib/policy.js'
+import { t, tx, legalPath } from '../i18n/index.js'
 
 /**
  * 잔별 띄우기 — 나의 이야기와 사진 한 장
@@ -93,16 +94,16 @@ export default function Composer({ onSubmit, onFocus, compact = false, featurePr
           setText(e.target.value)
           grow(e.target)
         }}
-        placeholder="오늘, 흘려보내기 아까운 순간이 있었나요"
-        aria-label="잔별 내용"
+        placeholder={t('compose.ph')}
+        aria-label={t('compose.aria')}
       />
 
       {photo && (
         <div className="thumb on">
-          <img src={photo} alt="첨부한 사진 미리보기" />
-          <span>사진 한 장이 담겼어요</span>
+          <img src={photo} alt={t('compose.thumbAlt')} />
+          <span>{t('compose.thumb')}</span>
           <button type="button" onClick={() => setPhoto(null)}>
-            해제
+            {t('compose.thumbOff')}
           </button>
         </div>
       )}
@@ -112,8 +113,8 @@ export default function Composer({ onSubmit, onFocus, compact = false, featurePr
           className="icobtn"
           type="button"
           onClick={() => fileRef.current?.click()}
-          title="사진 한 장 첨부"
-          aria-label="사진 첨부"
+          title={t('compose.photoTitle')}
+          aria-label={t('compose.photoAria')}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="4" width="18" height="16" rx="3" />
@@ -124,7 +125,7 @@ export default function Composer({ onSubmit, onFocus, compact = false, featurePr
         <input id="photo-input" type="file" accept="image/*" hidden ref={fileRef} onChange={pickFile} />
         <span className="spacer" />
         <button className="send" type="submit" disabled={!text.trim()}>
-          별 띄우기
+          {t('compose.send')}
         </button>
       </div>
 
@@ -142,23 +143,30 @@ export default function Composer({ onSubmit, onFocus, compact = false, featurePr
             <span>
               {askOnce ? (
                 <>
-                  앞으로 띄우는 내 별을 <b>잔별 공식 계정에 소개</b>해도 좋아요
-                  <small>
-                    이번 한 번만 물어요. 이름 없이 글과 온기 수만 실리고, ‘내가 띄운 별’에서 언제든 바꾸거나 거둘 수 있어요.
-                  </small>
+                  {tx('compose.askOnce', { b: <b>{t('compose.askOnceB')}</b> })}
+                  <small>{t('compose.askOnceNote')}</small>
                 </>
               ) : (
                 <>
-                  이 별은 <b>잔별 공식 계정에 소개</b>되어도 좋아요
-                  <small>이름 없이 글과 온기 수만 실립니다. 나중에 언제든 거둘 수 있어요.</small>
+                  {tx('compose.askEach', { b: <b>{t('compose.askEachB')}</b> })}
+                  <small>{t('compose.askEachNote')}</small>
                 </>
               )}
             </span>
           </label>
           <p className="consent-note">
-            띄우면 <a href="/terms.html" target="_blank" rel="noreferrer">이용약관</a>과{' '}
-            <a href="/privacy.html" target="_blank" rel="noreferrer">개인정보처리방침</a>에 동의하는 것으로 보며,
-            만 14세 이상만 이용할 수 있습니다. 띄운 별은 모두에게 공개됩니다.
+            {tx('compose.legal', {
+              terms: (
+                <a href={legalPath('terms')} target="_blank" rel="noreferrer">
+                  {t('legal.terms')}
+                </a>
+              ),
+              privacy: (
+                <a href={legalPath('privacy')} target="_blank" rel="noreferrer">
+                  {t('legal.privacy')}
+                </a>
+              ),
+            })}
           </p>
         </div>
       )}

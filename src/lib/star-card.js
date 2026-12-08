@@ -15,6 +15,10 @@
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 // 들어오는 길(초대 문구·주소·QR)은 서버 카드와 함께 씁니다 — join-qr.js
 import { JOIN_URL, JOIN_LABEL, drawQr } from "./join-qr.js";
+import { t as tr, tagLabel, lang } from "../i18n/index.js";
+// 카드 속 글자 — 화면 언어로. (join-qr.js 는 서버 카드와 함께 쓰는 파일이라 한국어 원문을 그대로 둡니다)
+const BRAND = lang === "ko" ? "잔별" : "Janbyeol";
+const JOIN_TEXT = lang === "ko" ? JOIN_LABEL : tr("cardimg.join");
 
 export { JOIN_URL };
 
@@ -31,16 +35,16 @@ export const SITE = "https://janbyeol.com";
 
 const TYPES = {
   mine: {           // 내가 띄운 별
-    label: "내가 띄운 별",
+    label: tr("cardimg.mineLabel"),
     accent: [245, 213, 138], core: "#FFF4D6",
-    main: "평범한 내 하루가 누군가를 위로해 줬어요.",
-    sub: (s) => (s.empathyCount > 0 ? `이 별에 ${s.empathyCount}명이 온기를 더했어요` : "오늘의 하루가 별이 되었어요"),
+    main: tr("cardimg.mineMain"),
+    sub: (s) => (s.empathyCount > 0 ? tr("cardimg.mineSubN", { n: s.empathyCount }) : tr("cardimg.mineSub0")),
   },
   comfort: {        // 나를 비춘 별
-    label: "나를 비춘 별",
+    label: tr("cardimg.comfortLabel"),
     accent: [184, 181, 255], core: "#F1F0FF",
-    main: "오늘 누군가의 한마디가 나를 위로해 줬어요.",
-    sub: () => "당신의 오늘도 누군가의 별이 될 수 있어요",
+    main: tr("cardimg.comfortMain"),
+    sub: () => tr("cardimg.comfortSub"),
   },
 };
 
@@ -144,7 +148,8 @@ function spaced(ctx, txt, x, y, sp) {
 
 function formatDate(iso) {
   const d = new Date(iso);
-  return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`;
+  if (lang === "ko") return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}`;
+  return new Intl.DateTimeFormat(lang === "ja" ? "ja-JP" : "en-US", { year: "numeric", month: "long", day: "numeric" }).format(d);
 }
 
 /** t = 지금까지 흐른 초. 이미지는 0, 영상은 프레임마다 증가 */
@@ -204,7 +209,7 @@ export function drawCard(ctx, star, type, scene, t) {
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#9AA0C3"; ctx.font = `400 34px ${FONT_FAMILY}`; spaced(ctx, C.label, CX, 338, 8);
 
-  const tag = type === "comfort" ? "누군가의 사소한 하루" : (star.category || "일상");
+  const tag = type === "comfort" ? tr("cardimg.someonesDay") : tagLabel(star.category || "일상");
   ctx.font = `400 32px ${FONT_FAMILY}`;
   const tw = ctx.measureText(tag).width + 60;
   ctx.strokeStyle = ACC(0.6); ctx.lineWidth = 1.5;
@@ -224,7 +229,7 @@ export function drawCard(ctx, star, type, scene, t) {
   ctx.shadowBlur = 0;
 
   ctx.font = `400 32px ${FONT_FAMILY}`; ctx.fillStyle = "#9AA0C3";
-  spaced(ctx, formatDate(star.createdAt) + (type === "comfort" ? " · 오늘 나를 비춘 별" : ""), CX, 1325, 3);
+  spaced(ctx, formatDate(star.createdAt) + (type === "comfort" ? tr("cardimg.comfortDate") : ""), CX, 1325, 3);
   ctx.font = `400 40px ${SERIF_FAMILY}`; ctx.fillStyle = "#F5D58A"; ctx.fillText(C.main, CX, 1430);
   ctx.font = `400 33px ${FONT_FAMILY}`; ctx.fillStyle = "#C9CCE4"; ctx.fillText(C.sub(star), CX, 1488);
   drawJoin(ctx, ACC);
@@ -253,9 +258,9 @@ function drawJoin(ctx, ACC) {
 
   ctx.textAlign = "left";
   ctx.font = `700 36px ${FONT_FAMILY}`;
-  const wMark = ctx.measureText("잔별").width + 6; // 자간 한 번
+  const wMark = ctx.measureText(BRAND).width + 6; // 자간 한 번
   ctx.font = `500 38px ${FONT_FAMILY}`;
-  const wLabel = ctx.measureText(JOIN_LABEL).width;
+  const wLabel = ctx.measureText(JOIN_TEXT).width;
   ctx.font = `400 30px ${FONT_FAMILY}`;
   const wSite = ctx.measureText("janbyeol.com").width;
 
@@ -264,9 +269,9 @@ function drawJoin(ctx, ACC) {
 
   const tx = left + SIZE + GAP;
   ctx.font = `700 36px ${FONT_FAMILY}`; ctx.fillStyle = "#E8EAF6";
-  spacedLeft(ctx, "잔별", tx, TOP + 52, 6);
+  spacedLeft(ctx, BRAND, tx, TOP + 52, 6);
   ctx.font = `500 38px ${FONT_FAMILY}`; ctx.fillStyle = ACC(1);
-  ctx.fillText(JOIN_LABEL, tx, TOP + 110);
+  ctx.fillText(JOIN_TEXT, tx, TOP + 110);
   ctx.font = `400 30px ${FONT_FAMILY}`; ctx.fillStyle = "#C9CCE4";
   ctx.fillText("janbyeol.com", tx, TOP + 156);
 
@@ -275,16 +280,16 @@ function drawJoin(ctx, ACC) {
 
 // 남의 별인데 작성자가 동의하지 않았다면 문장을 숨깁니다.
 function safeStar(star, type) {
-  if (type === "comfort" && !star.allowCardShare) return { ...star, text: "누군가의 사소한 하루가\n오늘 나의 밤을 비췄어요." };
+  if (type === "comfort" && !star.allowCardShare) return { ...star, text: tr("cardimg.hidden") };
   return star;
 }
 
 async function prepare(star, type) {
   await Promise.all([
     document.fonts.load(`400 54px ${SERIF_FAMILY}`, star.text),
-    document.fonts.load(`400 34px ${FONT_FAMILY}`, "잔별 내가 띄운 별 나를 비춘"),
-    document.fonts.load(`500 38px ${FONT_FAMILY}`, JOIN_LABEL),
-    document.fonts.load(`700 44px ${FONT_FAMILY}`, "잔별"),
+    document.fonts.load(`400 34px ${FONT_FAMILY}`, `${BRAND} ${TYPES.mine.label} ${TYPES.comfort.label}`),
+    document.fonts.load(`500 38px ${FONT_FAMILY}`, JOIN_TEXT),
+    document.fonts.load(`700 44px ${FONT_FAMILY}`, BRAND),
   ]).catch(() => {});
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
@@ -375,7 +380,7 @@ export async function makeCardVideo(star, type, { seconds = 15, fps = 30, onProg
 // 5. 공유창 열기 / 저장
 // ------------------------------------------------------------
 export function cardLink(star) {
-  return `${SITE}/s/${star.id}?utm_source=card&utm_medium=story`;
+  return `${SITE}/s/${star.id}?utm_source=card&utm_medium=story${lang === "ko" ? "" : `&l=${lang}`}`;
 }
 
 /** 휴대폰 공유창(인스타그램·카톡·사진첩)을 엽니다. 안 되면 파일을 내려받습니다. */

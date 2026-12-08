@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../i18n/index.js'
 
 /**
  * 이 별이 불편할 때 — 신고하거나, 이 사람을 그만 보거나
@@ -12,12 +13,13 @@ import { useEffect, useRef, useState } from 'react'
  */
 
 const REASONS = [
-  { key: '괴롭힘', label: '누군가를 괴롭히는 글이에요' },
-  { key: '혐오', label: '혐오나 차별이 담겼어요' },
-  { key: '성적', label: '성적인 내용이에요' },
-  { key: '자해', label: '자해나 위험이 걱정돼요' },
-  { key: '광고', label: '광고나 스팸이에요' },
-  { key: '기타', label: '그밖에 불편한 글이에요' },
+  // key 는 서버에 남는 신고 사유(한국어 그대로) — 화면 문구만 언어별로
+  { key: '괴롭힘', label: t('guard.r.괴롭힘') },
+  { key: '혐오', label: t('guard.r.혐오') },
+  { key: '성적', label: t('guard.r.성적') },
+  { key: '자해', label: t('guard.r.자해') },
+  { key: '광고', label: t('guard.r.광고') },
+  { key: '기타', label: t('guard.r.기타') },
 ]
 
 export default function StarGuard({ star, onReport, onBlock, onDone }) {
@@ -50,9 +52,9 @@ export default function StarGuard({ star, onReport, onBlock, onDone }) {
     setBusy(true)
     try {
       await onReport(star.id, reason)
-      onDone?.('알려주셔서 고마워요. 이 별은 당신의 하늘에서 내려갑니다.')
+      onDone?.(t('guard.reported'))
     } catch {
-      onDone?.('지금은 전하지 못했어요. 잠시 뒤에 다시 해주세요.')
+      onDone?.(t('guard.reportFail'))
     } finally {
       setBusy(false)
       close()
@@ -64,9 +66,9 @@ export default function StarGuard({ star, onReport, onBlock, onDone }) {
     setBusy(true)
     try {
       await onBlock(star.authorId)
-      onDone?.('이 사람의 별은 이제 보이지 않아요.')
+      onDone?.(t('guard.blocked'))
     } catch {
-      onDone?.('지금은 처리하지 못했어요. 잠시 뒤에 다시 해주세요.')
+      onDone?.(t('guard.blockFail'))
     } finally {
       setBusy(false)
       close()
@@ -78,7 +80,7 @@ export default function StarGuard({ star, onReport, onBlock, onDone }) {
       <button
         className="guardbtn"
         onClick={() => setOpen((v) => !v)}
-        aria-label="이 잔별 신고하거나 숨기기"
+        aria-label={t('guard.aria')}
         aria-expanded={open}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -93,24 +95,24 @@ export default function StarGuard({ star, onReport, onBlock, onDone }) {
           {mode === null && (
             <>
               <button role="menuitem" onClick={() => setMode('report')}>
-                이 글이 불편해요
+                {t('guard.report')}
               </button>
               <button role="menuitem" onClick={() => setMode('block')}>
-                이 사람의 별 그만 보기
+                {t('guard.block')}
               </button>
             </>
           )}
 
           {mode === 'report' && (
             <>
-              <p className="guardtitle">어떤 점이 불편했나요?</p>
+              <p className="guardtitle">{t('guard.why')}</p>
               {REASONS.map((r) => (
                 <button key={r.key} role="menuitem" disabled={busy} onClick={() => report(r.key)}>
                   {r.label}
                 </button>
               ))}
               <button className="guardback" onClick={() => setMode(null)}>
-                돌아가기
+                {t('common.back')}
               </button>
             </>
           )}
@@ -118,15 +120,15 @@ export default function StarGuard({ star, onReport, onBlock, onDone }) {
           {mode === 'block' && (
             <>
               <p className="guardtitle">
-                이 사람이 띄운 별은 앞으로 당신의 하늘에 뜨지 않습니다.
+                {t('guard.blockInfo1')}
                 <br />
-                ‘내가 띄운 별’에서 언제든 되돌릴 수 있어요.
+                {t('guard.blockInfo2')}
               </p>
               <button className="guarddanger" disabled={busy} onClick={block}>
-                그만 보기
+                {t('guard.blockYes')}
               </button>
               <button className="guardback" onClick={() => setMode(null)}>
-                돌아가기
+                {t('common.back')}
               </button>
             </>
           )}

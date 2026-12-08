@@ -29,9 +29,9 @@ export default function TermsNotice() {
   return (
     <div className="termsnotice" role="status">
       <span>
-        <b>10월 15일부터 이용약관이 바뀌어요.</b> 공식 계정 소개 동의를 글마다 묻지 않고, 처음 한 번만 물어요.
+        <b>{TERMS_NOTICE.title}</b> {TERMS_NOTICE.body}
       </span>
-      <a href="/terms.html" target="_blank" rel="noreferrer">
+      <a href={TERMS_NOTICE.href} target="_blank" rel="noreferrer">
         자세히
       </a>
       <button type="button" onClick={close} aria-label="안내 닫기">

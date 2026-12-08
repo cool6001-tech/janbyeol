@@ -5,6 +5,7 @@ import { buildAmbient, buildClouds, clusterSiteFor, CLUSTER_R } from '../lib/gal
 import { ageFade, isAnniversary } from '../lib/time.js'
 import { hasPhoto } from '../lib/photo.js'
 import { visitorPos, autoOrbit } from '../data/visitors.js'
+import { t as tr } from '../i18n/index.js'
 
 /** 배경 잔별 수. 개별로는 보이지 않고 뭉쳐서 빛의 면이 됩니다. */
 const AMBIENT_COUNT = 20000
@@ -1519,5 +1520,5 @@ export default function Galaxy({
     }
   }, [])
 
-  return <canvas ref={canvasRef} className="sky" aria-label="잔별들이 떠 있는 3D 은하" />
+  return <canvas ref={canvasRef} className="sky" aria-label={tr('galaxy.aria')} />
 }

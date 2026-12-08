@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { keepMyConstellation, rename, deleteAccount } from '../lib/account.js'
 import { storage } from '../lib/storage.js'
 import { isIOSApp, isNative } from '../lib/platform.js'
+import { t, lang, legalPath } from '../i18n/index.js'
 
 /**
  * 이 성단을 지키는 일
@@ -40,9 +41,9 @@ export default function Account({ me, onNotice }) {
     try {
       const saved = await rename(draft)
       setName(saved)
-      onNotice?.(`이제 ‘${saved}’의 성단이에요`)
+      onNotice?.(t('acct.renamed', { name: saved }))
     } catch {
-      onNotice?.('이름을 정하지 못했어요. 잠시 뒤에 다시 해주세요.')
+      onNotice?.(t('acct.renameFail'))
     }
   }
 
@@ -50,14 +51,14 @@ export default function Account({ me, onNotice }) {
     try {
       await keepMyConstellation(provider)
     } catch {
-      onNotice?.('지금은 연결하지 못했어요. 잠시 뒤에 다시 해주세요.')
+      onNotice?.(t('acct.keepFail'))
     }
   }
 
   const unblock = async (user) => {
     await storage.unblock(user.id)
     setBlocked((prev) => prev.filter((b) => b.id !== user.id))
-    onNotice?.('다시 이 사람의 별이 보입니다. 새로고침하면 하늘에 떠요.')
+    onNotice?.(t('acct.unblocked'))
   }
 
   const anonymous = me.isAnonymous !== false
@@ -75,18 +76,18 @@ export default function Account({ me, onNotice }) {
         {/* 이름 — 정하기 전까지만. 별빛을 이을 때 다른 사람에게 이 이름으로 보입니다 */}
         {!named && (
           <form className="acctnameask" onSubmit={saveName}>
-            <h3>내 성단에 이름을 지어주세요</h3>
-            <p className="acctfine">별빛을 이을 때 이 이름으로 보여요.</p>
+            <h3>{t('acct.nameAsk')}</h3>
+            <p className="acctfine">{t('acct.nameFine')}</p>
             <div className="acctname">
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 maxLength={20}
-                placeholder="예: 쿠리"
-                aria-label="성단 이름"
+                placeholder={t('acct.namePh')}
+                aria-label={t('acct.nameAria')}
               />
               <button type="submit" disabled={!draft.trim()}>
-                정하기
+                {t('acct.nameSave')}
               </button>
             </div>
           </form>
@@ -95,22 +96,23 @@ export default function Account({ me, onNotice }) {
         {/* 아직 이 브라우저에만 있는 성단 — 잃을 수 있다는 사실과 지키는 길 */}
         {anonymous && (
           <div className="acctkeepwrap">
-            <h3>이 성단을 지키는 일</h3>
+            <h3>{t('acct.keepTitle')}</h3>
             <p className="acctnote">
-              지금 이 성단은 {isNative ? '이 앱' : '이 브라우저'}에만 있어요.
+              {t('acct.onlyHere', { where: isNative ? t('acct.whereApp') : t('acct.whereBrowser') })}
               <br />
-              폰을 바꾸거나 기록을 지우면 띄운 별이 사라집니다.
+              {t('acct.loseWarn')}
             </p>
             <div className="acctkeep">
-              <button onClick={() => keep('kakao')}>카카오로 내 성단 지키기</button>
-              <button onClick={() => keep('google')}>구글로 지키기</button>
+              {/* 카카오는 한국어 화면에서만 — 해외에서는 낯선 서비스라 구글·애플을 앞에 둡니다 */}
+              {lang === 'ko' && <button onClick={() => keep('kakao')}>{t('acct.kakao')}</button>}
+              <button onClick={() => keep('google')}>{t('acct.google')}</button>
               {/* 아이폰 앱에서는 애플 로그인도 함께 둬야 심사를 통과합니다 (App Store 심사지침 4.8) */}
-              {isIOSApp && <button onClick={() => keep('apple')}>애플로 지키기</button>}
+              {isIOSApp && <button onClick={() => keep('apple')}>{t('acct.apple')}</button>}
             </div>
             <p className="acctfine">
-              다른 기기에서 이미 지킨 성단이 있다면 같은 버튼을 누르세요.
+              {t('acct.keepFine1')}
               <br />
-              원래 성단으로 들어가고, 이 기기에서 띄운 별도 함께 옮겨 담아요.
+              {t('acct.keepFine2')}
             </p>
           </div>
         )}
@@ -118,13 +120,13 @@ export default function Account({ me, onNotice }) {
         {/* 그만 보기로 한 사람들 */}
         {blocked.length > 0 && (
           <div className="acctblocked">
-            <p className="acctline">그만 보기로 한 사람 {blocked.length}명</p>
+            <p className="acctline">{t('acct.blocked', { n: blocked.length })}</p>
             <ul>
               {blocked.map((b) => (
                 <li key={b.id}>
                   <span>{b.name}</span>
                   <button className="acctlink" onClick={() => unblock(b)}>
-                    다시 보기
+                    {t('acct.unblock')}
                   </button>
                 </li>
               ))}
@@ -145,9 +147,7 @@ export function AccountFooter({ onNotice }) {
   const remove = async () => {
     if (
       !window.confirm(
-        '계정을 지울까요?\n\n' +
-          '띄운 별과 전한 온기, 올린 사진이 모두 사라지고 되돌릴 수 없습니다.\n\n' +
-          '별 하나만 내리고 싶다면, 그 별을 열어 「이 별 거두기」를 쓰세요.'
+        t('acct.deleteConfirm')
       )
     )
       return
@@ -155,22 +155,22 @@ export function AccountFooter({ onNotice }) {
       await deleteAccount()
       window.location.reload()
     } catch {
-      onNotice?.('지금은 지우지 못했어요. 잠시 뒤에 다시 해주세요.')
+      onNotice?.(t('acct.deleteFail'))
     }
   }
 
   return (
     <p className="acctlegal">
-      <a href="/terms.html" target="_blank" rel="noreferrer">
-        이용약관
+      <a href={legalPath('terms')} target="_blank" rel="noreferrer">
+        {t('legal.terms')}
       </a>
       <span aria-hidden="true">·</span>
-      <a href="/privacy.html" target="_blank" rel="noreferrer">
-        개인정보처리방침
+      <a href={legalPath('privacy')} target="_blank" rel="noreferrer">
+        {t('legal.privacy')}
       </a>
       <span aria-hidden="true">·</span>
       <button type="button" onClick={remove}>
-        계정 지우기
+        {t('acct.delete')}
       </button>
     </p>
   )

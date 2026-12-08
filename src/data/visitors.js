@@ -1,3 +1,5 @@
+import { lang } from '../i18n/index.js'
+
 /**
  * 손님별 — 잔별 하늘을 잠시 지나가는 다른 서비스의 별
  * ---------------------------------------------------------------
@@ -91,6 +93,8 @@ export const VISITORS = [
 /** 지금 하늘에 떠 있는 손님들 */
 export function activeVisitors(now = Date.now()) {
   return VISITORS.filter((v) => {
+    // 손님 소개와 건너가는 페이지가 한국어라, 적어 둔 말(langs, 기본 한국어)의 화면에서만 띄웁니다
+    if (!(v.langs || ['ko']).includes(lang)) return false
     const from = v.from ? new Date(v.from).getTime() : -Infinity
     const until = v.until ? new Date(v.until).getTime() : Infinity
     return now >= from && now < until
