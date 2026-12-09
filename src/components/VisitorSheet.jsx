@@ -89,7 +89,10 @@ function VisitorArt({ art, onError }) {
   const [x, y, w, h] = art.crop
   const k = art.width / w
   return (
-    <div className="vs-art" style={{ width: art.width, height: Math.round(h * k) }}>
+    <div
+      className={`vs-art${art.shape === 'window' ? ' window' : ''}`}
+      style={{ width: art.width, height: Math.round(h * k) }}
+    >
       <img
         src={art.src}
         alt={art.alt || ''}

@@ -50,9 +50,14 @@ export default function VisitorAnnounce({ visitors, mode = 'fade', onClose, onOp
       aria-live="polite"
     >
       <section className="vannounce-card" style={{ '--v-head': `${hr},${hg},${hb}`, '--v-tail': `${tr},${tg},${tb}` }}>
-        <div className="vs-mark vannounce-mark" aria-hidden="true">
-          <span className="vs-tail" />
-          <span className="vs-head" />
+        {/* 찾아온 혜성마다 작은 혜성 하나씩 — 각자의 빛깔로 */}
+        <div className="vannounce-marks" aria-hidden="true">
+          {visitors.map((v) => (
+            <div key={v.id} className="vs-mark vannounce-mark" style={rgbVars(v)}>
+              <span className="vs-tail" />
+              <span className="vs-head" />
+            </div>
+          ))}
         </div>
         <p className="vs-eyebrow">잔별 하늘에 손님별이 찾아왔어요</p>
         <p className="vannounce-title">
@@ -69,23 +74,38 @@ export default function VisitorAnnounce({ visitors, mode = 'fade', onClose, onOp
           )}
         </p>
         {mode === 'confirm' && (
-          <div className="vannounce-actions">
+          /* 혜성마다 버튼 하나 — 누르면 그 혜성의 소개 창이 열립니다 (바깥으로 바로 나가지 않아요).
+             혜성이 하나면 [확인] 옆에 나란히, 여럿이면 혜성 버튼들을 위에 쌓고 [확인]은 맨 아래에. */
+          <div className={`vannounce-actions${visitors.length > 1 ? ' many' : ''}`}>
+            {visitors.length > 1 && goButtons(visitors, onOpen, close)}
             <button type="button" className="vannounce-ok" onClick={close} autoFocus>
               확인
             </button>
-            <button
-              type="button"
-              className="vannounce-go"
-              onClick={() => {
-                onOpen?.(first.id)
-                close()
-              }}
-            >
-              혜성 보러 가기
-            </button>
+            {visitors.length === 1 && goButtons(visitors, onOpen, close)}
           </div>
         )}
       </section>
     </div>
   )
+}
+
+const rgbVars = (v) => ({ '--v-head': v.head.join(','), '--v-tail': v.tail.join(',') })
+
+function goButtons(visitors, onOpen, close) {
+  const many = visitors.length > 1
+  return visitors.map((v) => (
+    <button
+      key={v.id}
+      type="button"
+      className="vannounce-go"
+      style={rgbVars(v)}
+      onClick={() => {
+        onOpen?.(v.id)
+        close()
+      }}
+    >
+      {v.name} 가기
+      {many && lastDayLabel(v) && <small> · {lastDayLabel(v)}까지</small>}
+    </button>
+  ))
 }

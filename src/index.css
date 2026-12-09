@@ -3726,6 +3726,16 @@ ul {
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
   animation: vsArtIn 0.7s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+/* 작은 창 모양 — 장면 그림(사진·스크린샷)은 걸터앉히지 않고 둥근 창으로 시트 윗변에 반쯤 걸쳐 둡니다 */
+.vs-art.window {
+  bottom: calc(100% - 34px);
+  border: 1px solid rgba(var(--v-tail), 0.35);
+  border-radius: 14px;
+  -webkit-mask-image: none;
+  mask-image: none;
+  filter: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 24px rgba(var(--v-head), 0.18);
+}
 .vs-art img {
   position: absolute;
   max-width: none;
@@ -3920,4 +3930,25 @@ ul {
   .vannounce.leaving {
     animation: none;
   }
+}
+
+/* 혜성이 여럿 함께 찾아온 날 — 작은 혜성을 나란히, 버튼은 혜성마다 하나씩 쌓아서 */
+.vannounce-marks {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.vannounce-marks .vannounce-mark {
+  margin-left: 0;
+  margin-right: 0;
+}
+.vannounce-actions.many {
+  flex-direction: column;
+}
+.vannounce-actions.many > button {
+  flex: none;
+}
+.vannounce-go small {
+  font-size: 11px;
+  opacity: 0.7;
 }

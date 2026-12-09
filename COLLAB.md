@@ -21,9 +21,9 @@ src/components/Galaxy.jsx     은하 둘레에 혜성을 그리고, 눌렀는지
 | `url` · `campaign` | 건너갈 주소 · 유입 추적 이름 (`utm_source=janbyeol` 이 자동으로 붙음) |
 | `from` · `until` | 머무는 기간. 지나면 저절로 사라짐 |
 | `head` · `tail` | 머리·꼬리 빛 (RGB) |
-| `orbit` | 궤도. **손님마다 `phase` 를 다르게** 두면 서로 겹치지 않습니다 |
+| `orbit` | 궤도 (선택). **적지 않으면 그날 하늘에서 별·다른 혜성과 가장 덜 겹치는 고리를 스스로 고릅니다** |
 | `sheet` | 소개 문구 (eyebrow · title · body · cta · note) |
-| `art` | 소개 창 오른쪽 위 그림 (선택). **바깥 주소면 `vercel.json` 의 CSP `img-src` 에 그 도메인을 추가**해야 사이트에서 보입니다. `public/visitors/` 에 파일을 넣고 `/visitors/파일이름` 으로 쓰면 추가할 필요가 없어요 |
+| `art` | 소개 창 오른쪽 위 그림 (선택). **바깥 주소면 `vercel.json` 의 CSP `img-src` 에 그 도메인을 추가**해야 사이트에서 보입니다. `public/visitors/` 에 파일을 넣고 `/visitors/파일이름` 으로 쓰면 추가할 필요가 없어요. 배경이 투명한 인물 그림은 기본(시트 윗변에 걸터앉음), 사진·장면 그림은 `shape: 'window'`(둥근 작은 창) |
 
 ## 손님을 맞는 기준
 
