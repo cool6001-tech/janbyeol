@@ -15,6 +15,11 @@ make-brand-images.py 의 밤하늘과 글씨를 그대로 써서,
   resources/splash.png           2732x2732  켜질 때 잠깐 보이는 화면
   resources/splash-dark.png      2732x2732  (다크 모드도 같은 밤하늘)
   resources/play-feature.png     1024x500   구글 플레이 그래픽 이미지
+  resources/play-icon-512.png    512x512    구글 플레이 스토어 등록용 아이콘
+
+아이콘 테두리의 은은한 빛 — 어두운 배경화면에서도 아이콘이 묻히지 않게, 가장자리로 갈수록
+푸른 빛이 번지도록 했습니다. 선을 그리지 않고 빛으로 처리해서, 폰마다 아이콘을 원·둥근 사각형 등
+다른 모양으로 잘라도 테두리가 자연스럽게 빛나 보여요.
 """
 
 import importlib.util
@@ -29,6 +34,26 @@ spec.loader.exec_module(brand)
 OUT = os.path.join(HERE, "..", "resources")
 
 
+RIM_COLOR = (170, 190, 255)  # 테두리 빛 — 은은한 하늘빛
+
+
+def rim_glow(img, inner=0.30, outer=0.52, strength=0.85):
+    """가장자리로 갈수록 밝아지는 빛. inner·outer 는 가운데에서 잰 거리(한 변의 비율)."""
+    size = img.size[0]
+    mask = Image.new("L", (size, size))
+    px = mask.load()
+    for y in range(size):
+        ny = abs(y / size - 0.5) * 2
+        for x in range(size):
+            nx = abs(x / size - 0.5) * 2
+            r = (nx**4 + ny**4) ** 0.25 * 0.5  # 둥근 사각형 모양의 거리
+            t = max(0.0, min(1.0, (r - inner) / (outer - inner)))
+            px[x, y] = int(255 * strength * t**2.2)
+    glow = Image.new("RGBA", (size, size), RIM_COLOR + (0,))
+    glow.putalpha(mask)
+    return Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB")
+
+
 def save(img, name):
     img.save(os.path.join(OUT, name), "PNG", optimize=True)
     print("  ", name, img.size)
@@ -36,6 +61,7 @@ def save(img, name):
 
 def icon_only(size=1024):
     img = brand.vignette(brand.night_sky(size, size, seed=5, density=0.5, spiral=True), 0.35).convert("RGB")
+    img = rim_glow(img)
     d = ImageDraw.Draw(img)
     f = brand.font(brand.SERIF_MED, int(size * 0.32))
     d.text((size / 2, size * 0.50), brand.TITLE, font=f, fill=brand.STARDUST_HI, anchor="mm")
@@ -43,16 +69,20 @@ def icon_only(size=1024):
 
 
 def icon_foreground(size=1024):
-    # 적응형 아이콘은 가운데 약 66% 만 보장되므로 글씨를 조금 작게
+    # 갤럭시에서 아이폰 아이콘(icon-only)과 같은 크기로 보이도록 — 원형 아이콘 폰에서는 조금 크게 보여요
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    f = brand.font(brand.SERIF_MED, int(size * 0.24))
+    f = brand.font(brand.SERIF_MED, int(size * 0.28))
     d.text((size / 2, size * 0.50), brand.TITLE, font=f, fill=brand.STARDUST_HI + (255,), anchor="mm")
     return img
 
 
 def icon_background(size=1024):
-    return brand.vignette(brand.night_sky(size, size, seed=5, density=0.5, spiral=True), 0.35).convert("RGB")
+    img = brand.vignette(brand.night_sky(size, size, seed=5, density=0.5, spiral=True), 0.35).convert("RGB")
+    # 갤럭시(One UI)는 적응형 아이콘 배경을 거의 전부(약 96%) 보여줍니다 — 실제 홈 화면을 재 보고 맞춘 값.
+    # 그래서 빛이 그림의 바깥 가장자리에서 가장 밝도록 둡니다. (가운데 2/3만 보여 주는 원형 아이콘 폰에서는
+    # 빛이 거의 보이지 않고 예전 아이콘처럼 보여요 — 빛을 안쪽에 두면 갤럭시에서 두꺼운 띠가 됩니다)
+    return rim_glow(img, inner=0.29, outer=0.50)
 
 
 def splash(size=2732):
@@ -82,4 +112,5 @@ if __name__ == "__main__":
     save(s, "splash.png")
     save(s, "splash-dark.png")
     save(play_feature(), "play-feature.png")
+    save(icon_only().resize((512, 512), Image.LANCZOS), "play-icon-512.png")
     print("끝. 이어서 npm run app:assets")
