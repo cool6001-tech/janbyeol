@@ -63,4 +63,7 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # 업로드까지만 합니다. 애플 처리(첫 빌드는 30분 이상)를 기다리다
+        # 시간 초과로 실패하지 않게, 베타 심사 자동 제출은 끕니다.
+        # 내부 테스트는 App Store Connect → TestFlight 에서 빌드를 그룹에 넣으면 됩니다.
+        submit_to_testflight: false
