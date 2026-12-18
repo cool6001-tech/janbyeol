@@ -11,6 +11,7 @@
 #  3. 딥링크·사진 권한 문구 채우기 (scripts/cap-patch.mjs), 언어별 앱 이름 (scripts/ios-localize-name.mjs)
 #  4. 아이콘·스플래시 (resources/)
 #  5. 버전(1.0.0) 과 빌드 번호(1, 2, 3 …) 넣기
+#  6. 아이폰 전용으로 설정 (아이패드용 스크린샷·심사가 필요 없게)
 # ---------------------------------------------------------------
 set -euo pipefail
 
@@ -48,5 +49,11 @@ PBX=ios/App/App.xcodeproj/project.pbxproj
 perl -pi -e "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = ${APP_VERSION};/g" "$PBX"
 perl -pi -e "s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/g" "$PBX"
 grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" "$PBX" | sort -u
+
+echo "▸ 아이폰 전용 (TARGETED_DEVICE_FAMILY = 1)"
+# 기본값 "1,2" 는 아이폰+아이패드 앱이라, App Store 가 아이패드 스크린샷과 아이패드 심사를 요구합니다.
+# 아이폰 전용으로 내도 아이패드에서는 아이폰 화면 그대로(호환 모드) 설치·사용할 수 있습니다.
+perl -pi -e 's/TARGETED_DEVICE_FAMILY = [^;]+;/TARGETED_DEVICE_FAMILY = 1;/g' "$PBX"
+grep -E "TARGETED_DEVICE_FAMILY" "$PBX" | sort -u
 
 echo "✓ iOS 프로젝트 준비 끝"
